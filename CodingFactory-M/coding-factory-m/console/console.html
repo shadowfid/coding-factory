@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Factory M — Console d'orchestration</title>
+<style>
+  :root{
+    --bg:#0c0d10; --panel:#131519; --panel-2:#171a1f; --edge:#23272e; --edge-2:#2c313a;
+    --ink:#e8eaee; --ink-2:#9aa2ae; --ink-3:#6b7482;
+    --ac:#4ade9b; --ac-dim:#1b3b2e;
+    --opus:#c48bf0; --opus-bg:#2a1c38; --fable:#6fb8f5; --fable-bg:#152c42; --sonnet:#f0b566; --sonnet-bg:#3a2a14;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.6 var(--sans);
+    -webkit-font-smoothing:antialiased;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  code{font:.9em var(--mono)}
+
+  /* ---------- chrome ---------- */
+  .topbar{height:52px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;
+    background:var(--panel);border-bottom:1px solid var(--edge);flex-wrap:nowrap;overflow:hidden}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px;letter-spacing:-.01em}
+  .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(140deg,#4ade9b,#20a8b8);
+    display:grid;place-items:center;color:#08120e;font:700 11px var(--mono)}
+  .path{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
+  .path b{color:var(--ink-2);font-weight:500}
+  .live{margin-left:4px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ac);
+    background:var(--ac-dim);border:1px solid #23543f;padding:3px 9px;border-radius:999px}
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--ac);display:block}
+  .tb-right{margin-left:auto;display:flex;gap:7px;flex:none;flex-wrap:nowrap}
+  .path{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media(max-width:1340px){.btn.opt{display:none}}
+  .btn{font:inherit;font-size:13px;border:1px solid var(--edge-2);background:var(--panel-2);color:var(--ink-2);
+    padding:6px 13px;border-radius:7px;cursor:pointer}
+  .btn:hover{border-color:#3a404b;color:var(--ink)}
+  .btn.primary{background:var(--ac);border-color:var(--ac);color:#07130d;font-weight:600}
+
+  .body{flex:1;display:grid;grid-template-columns:200px minmax(0,1fr) 320px;min-height:0}
+
+  /* ---------- left rail ---------- */
+  .rail{background:var(--panel);border-right:1px solid var(--edge);padding:14px 10px;overflow-y:auto}
+  .rail h4{font:650 10.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+    margin:16px 0 7px;padding-left:9px}
+  .rail h4:first-child{margin-top:2px}
+  .rail a{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:6px;color:var(--ink-2);
+    text-decoration:none;font-size:13.2px;cursor:pointer}
+  .rail a:hover{background:#1b1e24;color:var(--ink)}
+  .rail a.on{background:#1e2229;color:var(--ink);font-weight:550}
+  .sq{width:7px;height:7px;border-radius:2px;flex:none}
+  .rail .count{margin-left:auto;font:11px var(--mono);color:var(--ink-3)}
+
+  /* ---------- canvas ---------- */
+  .canvaswrap{position:relative;overflow:auto;
+    background:
+      radial-gradient(circle at 1px 1px,#1c2027 1px,transparent 0) 0 0/22px 22px,
+      var(--bg)}
+  .canvas{position:relative;width:1500px;height:1070px;margin:26px 24px 40px}
+  .lane{position:absolute;top:0;bottom:60px;border-left:1px dashed #1d2128;padding-top:2px}
+  .lane span{position:absolute;top:-2px;left:10px;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;font:650 10px var(--sans);letter-spacing:.13em;
+    text-transform:uppercase;color:#4b535f;white-space:nowrap}
+  svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .wire{fill:none;stroke:#39404b;stroke-width:1.6}
+  .wire.hot{stroke:var(--ac);stroke-width:2}
+  .wire.back{stroke:#7a4a52;stroke-dasharray:5 5}
+  .wlabel{font:600 10.5px var(--mono);fill:#8b6068;letter-spacing:.04em}
+
+  .node{position:absolute;width:168px;background:var(--panel-2);border:1px solid var(--edge-2);
+    border-radius:10px;padding:10px 11px 9px;cursor:pointer;transition:border-color .12s,transform .12s;
+    box-shadow:0 6px 18px -10px #000}
+  .node:hover{border-color:#49525f;transform:translateY(-1px)}
+  /* selection = neutre. Le vert est reserve a « cet agent travaille », sans ambiguite. */
+  .node.sel{border-color:#7d8899;box-shadow:0 0 0 1px #7d8899,0 8px 26px -14px #000}
+  .node .hd{display:flex;align-items:center;gap:7px}
+  .node .av{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:700 10px var(--mono);flex:none}
+  .node .nm{font:600 12.4px var(--mono);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .node .rl{font-size:11.3px;color:var(--ink-3);margin:6px 0 8px;line-height:1.45;min-height:32px}
+  .node .ft{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .mb{font:650 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:2.5px 6px;border-radius:4px}
+  .mb.opus{background:var(--opus-bg);color:var(--opus)}
+  .mb.fable{background:var(--fable-bg);color:var(--fable)}
+  .mb.sonnet{background:var(--sonnet-bg);color:var(--sonnet)}
+  .chip{font:11px var(--mono);color:var(--ink-3);background:#1e2229;border:1px solid var(--edge);
+    padding:2px 6px;border-radius:4px}
+  .port{position:absolute;width:8px;height:8px;border-radius:50%;background:#4a525e;border:2px solid var(--panel-2);top:38px}
+  .port.i{left:-5px}.port.o{right:-5px}
+  .node.sel .port{background:var(--ac)}
+
+  .extgroup{position:absolute;width:752px;border:1px dashed #3c4550;border-radius:12px;
+    background:rgba(23,26,31,.72);padding:11px 13px 10px}
+  .eg-hd{font:650 10.5px var(--sans);letter-spacing:.11em;text-transform:uppercase;color:#7d8794;margin-bottom:9px}
+  .eg-row{display:flex;gap:9px;margin-bottom:9px}
+  .eg-row:last-of-type{margin-bottom:0}
+  .node.ext{position:static;width:172px;padding:9px 10px}
+  .node.ext .nm{font:600 11.8px var(--mono);letter-spacing:-.02em;color:var(--ink)}
+  .node.ext .pv{font:11px var(--mono);color:var(--sonnet);margin-top:4px}
+  .eg-ft{margin-top:9px;font-size:11.2px;color:var(--ink-3)}
+  .eg-ft code{background:#1e2229;padding:1px 5px;border-radius:4px;color:var(--ink-2)}
+  .wire.prop{stroke:#4a6b5c;stroke-dasharray:4 4}
+  .wlabel.prop{fill:#6f9484}
+  .legend{position:absolute;left:24px;bottom:0;display:flex;gap:20px;align-items:center;
+    font-size:11.8px;color:var(--ink-3);background:rgba(19,21,25,.9);border:1px solid var(--edge);
+    padding:8px 14px;border-radius:9px}
+  .legend i{display:inline-block;width:22px;height:0;border-top:1.6px solid #39404b;vertical-align:middle;margin-right:7px}
+  .legend i.d{border-top-style:dashed;border-color:#7a4a52}
+  .legend .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  /* ---------- right inspector ---------- */
+  .insp{background:var(--panel);border-left:1px solid var(--edge);overflow-y:auto;display:flex;flex-direction:column}
+  .insp-hd{padding:16px 18px 14px;border-bottom:1px solid var(--edge)}
+  .insp-hd .k{font:650 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:9px}
+  .insp-hd h3{margin:0;font:600 17px var(--mono);letter-spacing:-.025em}
+  .insp-hd p{margin:8px 0 0;font-size:13.2px;color:var(--ink-2);line-height:1.55}
+  .fld{padding:14px 18px;border-bottom:1px solid var(--edge)}
+  .fld label{display:block;font:650 10.5px var(--sans);letter-spacing:.11em;text-transform:uppercase;
+    color:var(--ink-3);margin-bottom:8px}
+  .sel-fake{display:flex;align-items:center;gap:9px;background:var(--panel-2);border:1px solid var(--edge-2);
+    border-radius:7px;padding:8px 11px;font:13px var(--mono)}
+  .sel-fake .caret{margin-left:auto;color:var(--ink-3)}
+  .taglist{display:flex;flex-wrap:wrap;gap:6px}
+  .fld ul{margin:0;padding-left:17px;font-size:13.2px;color:var(--ink-2);line-height:1.62}
+  .fld ul li{margin-bottom:4px}
+  .fld ul li::marker{color:var(--ink-3)}
+  .rules{font-size:12.8px;color:var(--ink-2);background:#16191e;border:1px solid var(--edge);
+    border-radius:8px;padding:11px 13px;line-height:1.58}
+  .rules b{color:var(--ink)}
+
+  /* ---------- bottom dock ---------- */
+  .dock{flex:none;height:206px;transition:height .25s;background:var(--panel);border-top:1px solid var(--edge);display:flex;flex-direction:column}
+  .dock-tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--edge);flex:none}
+  .dock-tabs button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;
+    color:var(--ink-3);font:inherit;font-size:13px;padding:11px 14px;cursor:pointer}
+  .dock-tabs button[aria-selected=true]{color:var(--ac);border-bottom-color:var(--ac);font-weight:600}
+  .dock-body{flex:1;overflow:auto;padding:14px 18px}
+  .dpanel{display:none}.dpanel.on{display:block}
+  .flow{display:flex;align-items:stretch;gap:0;min-width:min-content}
+  .fstep{flex:none;width:186px;border:1px solid var(--edge);border-radius:9px;padding:10px 12px;background:var(--panel-2)}
+  .fstep.gate{border-color:#2f4a3c;background:#141c18}
+  .fstep .num{font:700 10px var(--mono);color:var(--ink-3);letter-spacing:.08em}
+  .fstep.gate .num{color:var(--ac)}
+  .fstep b{display:block;font-size:13px;margin:4px 0 3px;letter-spacing:-.01em}
+  .fstep .ag{font:11px var(--mono);color:var(--ink-3);line-height:1.45}
+  .farrow{flex:none;width:26px;display:grid;place-items:center;color:#3d444f;font-size:15px}
+  .dnote{margin:12px 0 0;font-size:12.8px;color:var(--ink-3);max-width:100ch}
+  .dnote b{color:var(--ink-2)}
+  .cmdline{font:12.6px var(--mono);background:#0a0b0e;border:1px solid var(--edge);border-radius:8px;
+    padding:10px 13px;color:var(--ink-2);margin-bottom:12px;display:inline-block}
+  .cmdline .fl{color:var(--ac)}
+  .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;font-size:12.8px}
+  .chk{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--edge);border-radius:7px;padding:8px 10px;background:var(--panel-2)}
+  .chk .st{font:700 10px var(--mono);padding:2px 5px;border-radius:4px;flex:none;margin-top:1px}
+  .st.ok{background:var(--ac-dim);color:var(--ac)}
+  .st.nv{background:#3a2a14;color:var(--sonnet)}
+  .chk span{color:var(--ink-2);line-height:1.45}
+
+  /* ================= MODE DÉMO ================= */
+  .btn.live{background:#2b1d22;border-color:#5f2f3c;color:#f08898}
+  .btn.live:hover{background:#35222a;border-color:#7a3c4c;color:#ff9fae}
+  .btn.live.on{background:#5f2f3c;border-color:#f08898;color:#ffd7dd;font-weight:600}
+  .btn.live.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:#ff6b81;margin-right:7px;vertical-align:1px;animation:beat 1.3s ease-in-out infinite}
+  @keyframes beat{50%{opacity:.25}}
+  .player.livemode{background:#161113;border-bottom-color:#3d2830}
+  .player.livemode .pname{color:#f08898}
+  .liveinfo{position:absolute;inset:0;display:none;place-items:center;background:rgba(12,13,16,.93);z-index:120}
+  .liveinfo.on{display:grid}
+  .liveinfo .card{max-width:620px;background:var(--panel);border:1px solid var(--edge-2);
+    border-radius:14px;padding:26px 28px;box-shadow:0 30px 80px -30px #000}
+  .liveinfo h4{margin:0 0 10px;font-size:16px;letter-spacing:-.015em}
+  .liveinfo p{margin:0 0 14px;font-size:13.6px;color:var(--ink-2);line-height:1.6}
+  .liveinfo pre{background:#0a0b0e;border:1px solid var(--edge);border-radius:8px;padding:12px 14px;
+    font:12.4px var(--mono);color:var(--ink-2);overflow-x:auto;margin:0 0 14px;line-height:1.7}
+  .liveinfo .cl{color:var(--ac)}
+  .liveinfo .close{background:var(--panel-2);border:1px solid var(--edge-2);color:var(--ink-2);
+    border-radius:7px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+  .btn.demo{background:#1d2b24;border-color:#2f5f4a;color:var(--ac)}
+  .btn.demo:hover{background:#22352c;border-color:#3c7a5e;color:#7cf0b6}
+  .demowrap{position:relative;display:inline-flex;align-items:center;gap:7px;flex:none}
+  /* indicateur d'etat du flux : la page ne doit jamais rester muette sur sa connexion */
+  .connstate{display:none;align-items:center;gap:6px;font:11.5px var(--mono);
+    padding:5px 10px;border-radius:999px;border:1px solid var(--edge-2);
+    background:var(--panel-2);color:var(--ink-3);white-space:nowrap}
+  .connstate.show{display:inline-flex}
+  .connstate i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+  .connstate.ok{color:var(--ac);border-color:#23543f;background:var(--ac-dim)}
+  .connstate.ok i{animation:beat 1.6s ease-in-out infinite}
+  .connstate.ko{color:#e08894;border-color:#5f2f3c;background:#2b1d22}
+  .demomenu{position:absolute;right:0;top:38px;width:396px;background:var(--panel);
+    border:1px solid var(--edge-2);border-radius:12px;box-shadow:0 24px 60px -20px #000,0 0 0 1px #0006;
+    padding:8px;z-index:200;display:none;max-height:74vh;overflow-y:auto}
+  .demomenu.open{display:block}
+  .demomenu h5{margin:6px 10px 10px;font:650 10.5px var(--sans);letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-3)}
+  .scn{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;
+    border-radius:9px;padding:10px 11px;cursor:pointer;font:inherit;margin-bottom:2px}
+  .scn:hover{background:#1b1f25;border-color:var(--edge-2)}
+  .scn .st{display:flex;align-items:center;gap:8px;font-size:13.4px;font-weight:600;color:var(--ink)}
+  .scn .ic{width:19px;height:19px;border-radius:5px;display:grid;place-items:center;font-size:10px;flex:none}
+  .scn .sd{font-size:12.2px;color:var(--ink-3);margin:4px 0 7px;line-height:1.45}
+  .scn .sp{font:11.4px var(--mono);color:#8fb8a6;background:#121815;border:1px solid #22332b;
+    border-radius:6px;padding:6px 8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+  .demomenu .foot{font-size:11.4px;color:var(--ink-3);padding:8px 11px 4px;border-top:1px solid var(--edge);margin-top:6px}
+
+  /* barre de lecture */
+  .player{display:none;align-items:center;gap:12px;padding:0 16px;height:44px;flex:none;
+    background:#111418;border-bottom:1px solid var(--edge)}
+  .player.on{display:flex}
+  .player .pname{font-size:13px;font-weight:600;white-space:nowrap}
+  .player .ppr{font:11.8px var(--mono);color:#8fb8a6;background:#121815;border:1px solid #22332b;
+    border-radius:6px;padding:3px 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52%}
+  .player .pctl{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .pbtn{background:var(--panel-2);border:1px solid var(--edge-2);color:var(--ink-2);border-radius:7px;
+    padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+  .pbtn:hover{color:var(--ink);border-color:#3a404b}
+  .pbtn.k{background:var(--ac);border-color:var(--ac);color:#07130d;font-weight:600}
+  .pstep{font:11.5px var(--mono);color:var(--ink-3);min-width:52px;text-align:right}
+  body.demoing .dock{height:280px}
+  .pbar{position:absolute;left:0;bottom:0;height:2px;background:var(--ac);width:0;transition:width .3s linear}
+
+  /* états des noeuds */
+  .node.run{border-color:var(--ac);z-index:6;animation:breathe 1.9s ease-in-out infinite}
+  @keyframes breathe{
+    0%,100%{box-shadow:0 0 0 1px var(--ac),0 0 20px -8px #2fd48c,0 0 0 0 rgba(47,212,140,.16)}
+    50%    {box-shadow:0 0 0 1px var(--ac),0 0 48px -4px #2fd48c,0 0 0 11px rgba(47,212,140,.07)}
+  }
+  .node.run::after,.node.run::before{content:"";position:absolute;inset:-4px;border-radius:13px;
+    border:1.5px solid var(--ac);pointer-events:none;
+    animation:halo 2.1s cubic-bezier(.2,.7,.4,1) infinite}
+  .node.run::before{animation-delay:1.05s}
+  @keyframes halo{0%{transform:scale(1);opacity:.6}70%{opacity:.07}100%{transform:scale(1.14);opacity:0}}
+  .node.run .av{animation:beat 1.2s ease-in-out infinite}
+  .node.done{border-color:#2c5745}
+  .node.done .nm::after{content:" ✓";color:var(--ac)}
+  .node.stop{border-color:#a35560;box-shadow:0 0 0 1px #a35560}
+  .node.stop .nm::after{content:" ✕";color:#e08894}
+  .node.dim{opacity:.34}
+  .node.ext{position:relative}
+  .node.ext.done,.node.ext.stop{box-shadow:none}
+
+  /* compteur de travail en cours, posé sur le noeud actif */
+  .node .wk{display:none;position:absolute;right:8px;top:-9px;z-index:4;
+    font:600 10px var(--mono);letter-spacing:.02em;color:#07130d;background:var(--ac);
+    padding:2px 6px;border-radius:999px;white-space:nowrap;
+    box-shadow:0 2px 10px -3px #2fd48c}
+  .node.run .wk{display:block}
+  /* pastille « flux disponible » : cet agent a des messages à montrer */
+  .node .msgdot{position:absolute;left:-8px;top:-8px;width:17px;height:17px;border-radius:50%;
+    display:none;place-items:center;background:var(--panel-2);border:1px solid var(--ac);
+    color:var(--ac);font:600 9px var(--mono);z-index:5;cursor:pointer}
+  .node.hasmsg .msgdot{display:grid}
+  .node.hasmsg .msgdot:hover{background:var(--ac);color:#07130d}
+  /* pulse d'arrivée : « cet agent vient d'être invoqué depuis la session principale ».
+     Anneau qui converge vers le noeud — l'inverse du halo, qui rayonne. N'affirme aucun
+     passage de main entre deux agents : c'est le rôle des fils, et un dispatch venu de la
+     boucle principale n'en est pas un. */
+  .node .arv{position:absolute;inset:-4px;border-radius:13px;border:1.5px solid var(--ac);
+    opacity:0;pointer-events:none;z-index:7}
+  .node.arrive .arv{animation:arrive 1.15s cubic-bezier(.25,.8,.3,1) 2}
+  @keyframes arrive{
+    0%  {transform:scale(1.55);opacity:0}
+    35% {opacity:.55}
+    100%{transform:scale(1);opacity:0}
+  }
+  .node.arrive .port.i{background:var(--ac);box-shadow:0 0 0 4px rgba(74,222,155,.18)}
+
+  /* fils actifs */
+  .wire.on{stroke:var(--ac);stroke-width:2.4;stroke-dasharray:7 5;animation:flow .7s linear infinite}
+  .wire.back.on,.wire.prop.on{stroke:var(--ac)}
+  @keyframes flow{to{stroke-dashoffset:-24}}
+  .wire.past{stroke:#2c5745;stroke-width:2}
+
+  /* journal d'exécution */
+  #dlog{font:12.6px var(--mono);line-height:1.75}
+  #dlog .l{display:flex;gap:10px;padding:2px 0;opacity:0;animation:fadein .25s forwards}
+  @keyframes fadein{to{opacity:1}}
+  #dlog .ts{color:#4d5661;flex:none}
+  #dlog .ag{color:var(--ac);flex:none;min-width:158px}
+  #dlog .tx{color:var(--ink-2)}
+  #dlog .l.warn .ag{color:var(--sonnet)}
+  #dlog .l.warn .tx{color:#e0b98a}
+  #dlog .l.stop .ag{color:#e08894}
+  #dlog .l.stop .tx{color:#f0b4bc}
+  #dlog .l.head{margin-top:8px}
+  #dlog .l.head .tx{color:var(--ink);font-weight:600}
+  /* portes de la skill unlazy : vert quand la preuve passe, rouge quand elle echoue */
+  #dlog .l.gate .ag{color:#8fb3a4}
+  #dlog .l.gate.ok .tx{color:var(--ac)}
+  #dlog .l.gate.ko .ag{color:#e08894}
+  #dlog .l.gate.ko .tx{color:#f0b4bc}
+  #dlog .l.gate.sub .tx{padding-left:14px;color:var(--ink-3)}
+  #dlog .l.gate.sub.ok .tx{color:#8fd8b4}
+  #dlog .l.gate.sub.ko .tx{color:#e8a0a8}
+  #dlog .empty{color:var(--ink-3);font:13px var(--sans)}
+
+  /* ---------- modale : flux d'un agent ---------- */
+  /* ---------- fenetres flottantes : le flux d'un agent ----------
+     Non modales et deplacables, plusieurs ouvertes en meme temps : comparer deux agents
+     cote a cote est le geste naturel quand une salve tourne. Chaque fenetre porte son
+     propre filtre d'instance et son propre suivi du direct. */
+  .flux{position:fixed;width:min(620px,calc(100vw - 32px));max-height:min(72vh,720px);
+    display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--edge-2);
+    border-radius:12px;box-shadow:0 28px 70px -24px #000,0 0 0 1px #0007;overflow:hidden;
+    animation:fxin .16s cubic-bezier(.2,.8,.3,1)}
+  @keyframes fxin{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+  .flux.dragging{box-shadow:0 34px 90px -20px #000,0 0 0 1px var(--edge-2);user-select:none}
+  .flux .fx-hd{display:flex;align-items:center;gap:11px;padding:12px 14px;flex:none;
+    border-bottom:1px solid var(--edge);cursor:move;background:#12161b}
+  .flux .fx-hd .av{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;
+    font:700 11px var(--mono);flex:none}
+  .flux .fx-hd .id{min-width:0;flex:1}
+  .flux .fx-hd h4{margin:0;font:600 14.5px var(--mono);letter-spacing:-.02em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .flux .fx-hd p{margin:2px 0 0;font-size:11.6px;color:var(--ink-3);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .flux .state{font:600 10.5px var(--mono);padding:3px 9px;border-radius:999px;flex:none;
+    border:1px solid var(--edge-2);color:var(--ink-3);background:var(--panel-2);white-space:nowrap}
+  .flux .state.run{color:var(--ac);border-color:#23543f;background:var(--ac-dim)}
+  .flux .state.done{color:#8fc8ac;border-color:#2c5745;background:#16241d}
+  .flux .x{background:none;border:1px solid var(--edge-2);color:var(--ink-3);border-radius:6px;
+    padding:4px 9px;cursor:pointer;font:inherit;font-size:12px;flex:none}
+  .flux .x:hover{color:var(--ink);border-color:#3a404b}
+  .flux .fx-bar{display:flex;align-items:center;gap:12px;padding:8px 14px;flex:none;
+    border-bottom:1px solid var(--edge);background:#12161b;font:11.5px var(--mono);color:var(--ink-3)}
+  .flux .fx-bar label{display:flex;align-items:center;gap:5px;cursor:pointer}
+  .flux .fx-bar .sp{margin-left:auto}
+  .flux .fx-bar select{font:inherit;font-size:11.5px;background:var(--panel-2);color:var(--ink-2);
+    border:1px solid var(--edge-2);border-radius:6px;padding:2px 5px;margin-left:3px}
+  /* bloc de metadonnees : ce que les hooks transportent sur l'instance elle-meme */
+  .flux .fx-meta{flex:none;padding:10px 14px;border-bottom:1px solid var(--edge);background:#101419;
+    max-height:34%;overflow-y:auto}
+  .flux .fx-meta .row{display:flex;flex-wrap:wrap;gap:5px 14px;font:11.4px var(--mono);color:var(--ink-3)}
+  .flux .fx-meta .row + .row{margin-top:6px;padding-top:6px;border-top:1px dashed #1c2128}
+  .flux .fx-meta b{color:var(--ink-2);font-weight:600}
+  .flux .fx-meta .ret{margin-top:8px;background:#0c1014;border:1px solid var(--edge);
+    border-radius:7px;padding:8px 10px;font:12.2px var(--mono);color:var(--ink-2);
+    line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .flux .fx-meta .ret .lb{display:block;font:650 9.5px var(--sans);letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-3);margin-bottom:5px}
+  .flux .fx-meta .none{font:12px var(--sans);color:var(--ink-3)}
+  .flux .fx-stream{flex:1;overflow-y:auto;padding:12px 14px 16px;min-height:110px}
+  .flux .ev{display:flex;gap:11px;padding:6px 0;border-bottom:1px solid #1a1e24}
+  .flux .ev:last-child{border-bottom:0}
+  .flux .ev .t{font:11.2px var(--mono);color:#4d5661;flex:none;padding-top:1px;min-width:58px}
+  .flux .ev .in{font:600 10px var(--mono);color:var(--ink-3);flex:none;min-width:26px;
+    padding-top:2px;text-align:right}
+  .flux .ev .k{font:600 10px var(--mono);letter-spacing:.03em;text-transform:uppercase;
+    flex:none;min-width:78px;padding-top:2px;color:var(--ink-3)}
+  .flux .ev .b{font:12.4px var(--mono);line-height:1.6;color:var(--ink-2);min-width:0;
+    word-break:break-word;white-space:pre-wrap}
+  .flux .ev.start .k{color:var(--ac)}
+  .flux .ev.write .k{color:#6fb8f5}
+  .flux .ev.disp .k{color:var(--sonnet)}
+  .flux .ev.end .k{color:#8fc8ac}
+  .flux .ev.warnk .k{color:#e0b98a}
+  .flux .empty{color:var(--ink-3);font:12.5px var(--sans);line-height:1.6;padding:14px 0}
+  .flux .fx-foot{flex:none;padding:10px 14px;border-top:1px solid var(--edge);background:#12161b;
+    font-size:11.5px;color:var(--ink-3);line-height:1.5}
+  .insp .fluxbtn{margin:14px 18px 0;display:block;width:calc(100% - 36px);text-align:center;
+    background:var(--panel-2);border:1px solid var(--edge-2);color:var(--ink-2);
+    border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;font-size:12.8px}
+  .insp .fluxbtn:hover{border-color:var(--ac);color:var(--ac)}
+
+  @media(max-width:1200px){.body{grid-template-columns:1fr}.rail,.insp{display:none}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="logo">CF</span> Coding Factory M</div>
+  <div class="path"><b>Pipeline</b> / <b>new-feature</b> / gestion des favoris</div>
+  <span class="live"><i></i> 24 agents chargés</span>
+  <div class="tb-right">
+    <button class="btn opt">Autonomie : jalons</button>
+    <button class="btn opt">Historique</button>
+    <span class="connstate" id="connstate"><i></i><span id="connstate-tx">—</span></span>
+    <span class="demowrap">
+      <button class="btn live" id="livebtn">● Live</button>
+      <button class="btn demo" id="demobtn">▶ Démo</button>
+      <div class="demomenu" id="demomenu">
+        <h5>Scénarios de démonstration</h5>
+        <div id="scnlist"></div>
+        <div class="foot">Simulation d'affichage. Aucun agent n'est réellement invoqué,
+        aucun fichier n'est écrit.</div>
+      </div>
+    </span>
+  </div>
+</div>
+
+<div class="player" id="player">
+  <span class="pname" id="pname">—</span>
+  <span class="ppr" id="ppr"></span>
+  <span class="pctl">
+    <span class="pstep" id="pstep">0 / 0</span>
+    <button class="pbtn" id="pprev">‹</button>
+    <button class="pbtn k" id="pplay">⏸ Pause</button>
+    <button class="pbtn" id="pnext">›</button>
+    <button class="pbtn" id="pspeed">1×</button>
+    <button class="pbtn" id="pstop">Quitter</button>
+  </span>
+  <span class="pbar" id="pbar"></span>
+</div>
+
+<div class="liveinfo" id="liveinfo">
+  <div class="card">
+    <h4 id="li-title">Console temps réel — serveur non joignable</h4>
+    <p id="li-msg">Cette page doit être servie par le serveur local de Coding Factory M pour recevoir
+    les événements. Ouverte directement depuis le disque, elle n'a aucun flux à écouter.</p>
+    <pre>cd <span class="cl">/chemin/du/depot/CodingFactory-M/coding-factory-m/console</span>
+python3 server.py --project <span class="cl">/chemin/de/ton/projet</span>
+
+<span style="color:#6b7482"># puis ouvre</span> http://127.0.0.1:4319</pre>
+    <p>Les événements sont produits par les hooks du plugin, qui écrivent dans
+    <code style="background:#1e2229;padding:1px 5px;border-radius:4px">.coding-factory/live/events.jsonl</code>
+    à la racine du projet observé. Le plugin doit donc être chargé dans la session Claude Code que tu
+    veux suivre.</p>
+    <button class="close" id="li-close">Fermer</button>
+  </div>
+</div>
+
+<div class="body">
+
+  <nav class="rail">
+    <h4>Pipeline</h4>
+    <a class="on"><span class="sq" style="background:#4ade9b"></span>Vue d'ensemble</a>
+    <a><span class="sq" style="background:#4a525e"></span>Exécutions</a>
+    <a><span class="sq" style="background:#4a525e"></span>Journal</a>
+
+    <h4>Agents <span class="count">24</span></h4>
+    <a data-n="orchestrator" class="on"><span class="sq" style="background:#f0b566"></span>orchestrator</a>
+    <a data-n="product-manager"><span class="sq" style="background:#f0b566"></span>product-manager</a>
+    <a data-n="project-manager"><span class="sq" style="background:#f0b566"></span>project-manager</a>
+    <a data-n="architect"><span class="sq" style="background:#6fb8f5"></span>architect</a>
+    <a data-n="backend-developer"><span class="sq" style="background:#c48bf0"></span>backend-developer</a>
+    <a data-n="frontend-developer"><span class="sq" style="background:#c48bf0"></span>frontend-developer</a>
+    <a data-n="mobile-developer"><span class="sq" style="background:#c48bf0"></span>mobile-developer</a>
+    <a data-n="ux-ui-designer"><span class="sq" style="background:#c48bf0"></span>ux-ui-designer</a>
+    <a data-n="cloud-engineer"><span class="sq" style="background:#c48bf0"></span>cloud-engineer</a>
+    <a data-n="devsecops-engineer"><span class="sq" style="background:#c48bf0"></span>devsecops-engineer</a>
+
+    <h4>Équipe externe <span class="count">10</span></h4>
+    <a data-n="ext-architect-grok"><span class="sq" style="background:#f0b566"></span>ext-architect-grok</a>
+    <a data-n="ext-architect-kimi"><span class="sq" style="background:#f0b566"></span>ext-architect-kimi</a>
+    <a data-n="ext-frontend-grok"><span class="sq" style="background:#f0b566"></span>ext-frontend-grok</a>
+    <a data-n="ext-frontend-kimi"><span class="sq" style="background:#f0b566"></span>ext-frontend-kimi</a>
+    <a data-n="ext-backend-grok"><span class="sq" style="background:#f0b566"></span>ext-backend-grok</a>
+    <a data-n="ext-backend-kimi"><span class="sq" style="background:#f0b566"></span>ext-backend-kimi</a>
+    <a data-n="ext-qa-tester"><span class="sq" style="background:#f0b566"></span>ext-qa-tester</a>
+    <a data-n="ext-doc-writer"><span class="sq" style="background:#f0b566"></span>ext-doc-writer</a>
+    <a data-n="ext-security-tester-grok"><span class="sq" style="background:#f0b566"></span>ext-security-tester-g…</a>
+    <a data-n="ext-security-tester-kimi"><span class="sq" style="background:#f0b566"></span>ext-security-tester-k…</a>
+    <a data-n="code-reviewer"><span class="sq" style="background:#6fb8f5"></span>code-reviewer</a>
+    <a data-n="qa-tester"><span class="sq" style="background:#f0b566"></span>qa-tester</a>
+    <a data-n="security-tester"><span class="sq" style="background:#c48bf0"></span>security-tester</a>
+    <a data-n="doc-writer"><span class="sq" style="background:#f0b566"></span>doc-writer</a>
+
+    <h4>Skills <span class="count">46</span></h4>
+    <a><span class="sq" style="background:#4ade9b"></span>new-feature</a>
+    <a><span class="sq" style="background:#4ade9b"></span>review</a>
+    <a><span class="sq" style="background:#4ade9b"></span>ship</a>
+    <a><span class="sq" style="background:#4a525e"></span>stack-profiles</a>
+    <a><span class="sq" style="background:#4a525e"></span>node-backend-conv…</a>
+    <a><span class="sq" style="background:#4a525e"></span>frontend-conventions</a>
+    <a><span class="sq" style="background:#4a525e"></span>mobile-conventions</a>
+    <a><span class="sq" style="background:#4a525e"></span>prisma-data-access</a>
+    <a><span class="sq" style="background:#4a525e"></span>next-fullstack-conv…</a>
+    <a><span class="sq" style="background:#4a525e"></span>code-review-checklist</a>
+    <a><span class="sq" style="background:#4a525e"></span>app-security-testing</a>
+    <a><span class="sq" style="background:#4a525e"></span>test-strategy-js</a>
+    <a><span class="sq" style="background:#4a525e"></span>project-scripts</a>
+    <a><span class="sq" style="background:#4a525e"></span>docs-standards</a>
+    <a><span class="sq" style="background:#4a525e"></span>architecture-decisio…</a>
+    <a><span class="sq" style="background:#4a525e"></span>architecture-dat</a>
+    <a><span class="sq" style="background:#4a525e"></span>azure-devops-platform</a>
+    <a><span class="sq" style="background:#4a525e"></span>github-platform</a>
+    <a><span class="sq" style="background:#4a525e"></span>devsecops-supply-cha…</a>
+    <a><span class="sq" style="background:#4a525e"></span>cloud-hosting-azure</a>
+    <a><span class="sq" style="background:#4a525e"></span>cloud-hosting-aws</a>
+    <a><span class="sq" style="background:#4a525e"></span>cloud-edge-cloudflare</a>
+    <a><span class="sq" style="background:#4a525e"></span>cloud-deploy-aws</a>
+    <a><span class="sq" style="background:#4a525e"></span>cloud-deploy-cloudfl…</a>
+    <a><span class="sq" style="background:#4a525e"></span>cloud-deploy-hosting…</a>
+    <a><span class="sq" style="background:#4ade9b"></span>implementation-plan</a>
+    <a><span class="sq" style="background:#4ade9b"></span>work-lots</a>
+    <a><span class="sq" style="background:#4ade9b"></span>external-delegation</a>
+    <a><span class="sq" style="background:#4a525e"></span>design-system-sync</a>
+    <a><span class="sq" style="background:#4a525e"></span>design-research-mobbin</a>
+    <a><span class="sq" style="background:#4ade9b"></span>architecture-arbitration</a>
+    <a><span class="sq" style="background:#4ade9b"></span>externalise</a>
+    <a><span class="sq" style="background:#4ade9b"></span>prior-art-search</a>
+    <a><span class="sq" style="background:#4a525e"></span>project-file-conventions</a>
+
+    <h4>Projet</h4>
+    <a><span class="sq" style="background:#4a525e"></span>coding-factory.json</a>
+    <a><span class="sq" style="background:#4a525e"></span>Stack : mern · postgres</a>
+  </nav>
+
+  <div class="canvaswrap">
+    <div class="canvas">
+
+      <div class="lane" style="left:0;width:212px"><span>Coordination</span></div>
+      <div class="lane" style="left:212px;width:424px"><span>Cadrage</span></div>
+      <div class="lane" style="left:636px;width:236px"><span>Construction</span></div>
+      <div class="lane" style="left:872px;width:424px"><span>Livraison &amp; contrôle</span></div>
+      <div class="lane" style="left:1296px;width:204px"><span>Documentation</span></div>
+
+      <svg class="wires" viewBox="0 0 1500 990" preserveAspectRatio="none">
+        <path class="wire" data-w="or>pd" d="M192,292 C214,292 214,152 236,152"/>
+        <path class="wire" data-w="pd>pm" d="M320,225 V250"/>
+        <path class="wire" data-w="or>pm" d="M192,292 H236"/>
+        <path class="wire" data-w="pm>ar" d="M404,292 H448"/>
+        <path class="wire" data-w="ar>be" d="M616,292 C640,292 640,142 660,142"/>
+        <path class="wire" data-w="ar>fe" d="M616,292 H660"/>
+        <path class="wire" data-w="ar>mo" d="M616,292 C640,292 640,442 660,442"/>
+        <path class="wire" data-w="be>cr" d="M828,142 C852,142 852,292 872,292"/>
+        <path class="wire" data-w="fe>cr" d="M828,292 H872"/>
+        <path class="wire" data-w="mo>cr" d="M828,442 C852,442 852,292 872,292"/>
+        <path class="wire" data-w="cr>qa" d="M1040,292 H1084"/>
+        <path class="wire" data-w="qa>dw" d="M1252,292 H1296"/>
+        <path class="wire" data-w="pm>ux" d="M404,292 C426,292 426,592 448,592"/>
+        <path class="wire" data-w="ux>fe" d="M616,592 C640,592 640,292 660,292"/>
+        <path class="wire" data-w="ar>cl" d="M616,292 C640,292 640,592 660,592"/>
+        <path class="wire" data-w="cl>ds" d="M828,592 H872"/>
+        <path class="wire" data-w="ds>qa" d="M1040,592 C1062,592 1062,292 1084,292"/>
+        <path class="wire prop" data-w="ext>cr" d="M956,700 C956,660 956,420 956,354"/>
+        <text class="wlabel prop" x="968" y="540">proposition → revue obligatoire</text>
+        <path class="wire back" data-w="cr>devs" d="M956,250 C956,52 744,44 744,100"/>
+        <text class="wlabel" x="792" y="34">NO-GO · retour aux devs · 2 allers-retours max</text>
+      </svg>
+
+      <div class="node sel" data-n="orchestrator" style="left:24px;top:250px">
+        <span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">OR</span><span class="nm">orchestrator</span></div>
+        <div class="rl">Détecte la stack, choisit le pipeline, dispatche. N'écrit pas de code.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">Task</span></div>
+      </div>
+
+      <div class="node" data-n="product-manager" style="left:236px;top:110px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">PD</span><span class="nm">product-manager</span></div>
+        <div class="rl">Vision, roadmap, decisions produit D-xx, briefs d'arbitrage.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">D-xx</span></div>
+      </div>
+
+      <div class="node" data-n="project-manager" style="left:236px;top:250px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">PM</span><span class="nm">project-manager</span></div>
+        <div class="rl">Périmètre, user stories, critères d'acceptation, hors-périmètre.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">scope.md</span></div>
+      </div>
+
+      <div class="node" data-n="architect" style="left:448px;top:250px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--fable-bg);color:var(--fable)">AR</span><span class="nm">architect</span></div>
+        <div class="rl">Structure de solution, contrats d'API, modèle de données, ADR.</div>
+        <div class="ft"><span class="mb fable">fable</span><span class="chip">ADR</span></div>
+      </div>
+
+      <div class="node" data-n="ux-ui-designer" style="left:448px;top:550px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--opus-bg);color:var(--opus)">UX</span><span class="nm">ux-ui-designer</span></div>
+        <div class="rl">Design system, Mobbin, wireframes ou hi-fi, 3 directions.</div>
+        <div class="ft"><span class="mb opus">opus</span><span class="chip">Mobbin</span></div>
+      </div>
+
+      <div class="node" data-n="backend-developer" style="left:660px;top:100px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">BE</span><span class="nm">backend-developer</span></div>
+        <div class="rl">Endpoints Express/Next, Prisma, validation zod, migrations.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="node" data-n="frontend-developer" style="left:660px;top:250px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">FE</span><span class="nm">frontend-developer</span></div>
+        <div class="rl">React · Vue · Next. Composants, état, a11y.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="node" data-n="mobile-developer" style="left:660px;top:400px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">MO</span><span class="nm">mobile-developer</span></div>
+        <div class="rl">React Native · Expo. Hors ligne, permissions, plateformes.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="node" data-n="code-reviewer" style="left:872px;top:250px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--fable-bg);color:var(--fable)">CR</span><span class="nm">code-reviewer</span></div>
+        <div class="rl">Rapport par sévérité, verdict GO / NO-GO. Ne modifie rien.</div>
+        <div class="ft"><span class="mb fable">fable</span><span class="chip">lecture seule</span></div>
+      </div>
+
+      <div class="node" data-n="qa-tester" style="left:1084px;top:250px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">QA</span><span class="nm">qa-tester</span></div>
+        <div class="rl">Critères d'acceptation, tests, reproduction minimale des bugs.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="node" data-n="security-tester" style="left:1084px;top:400px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--opus-bg);color:var(--opus)">ST</span><span class="nm">security-tester</span></div>
+        <div class="rl">Pentest applicatif. Auto en dev/QA local, sur demande ailleurs.</div>
+        <div class="ft"><span class="mb opus">opus</span><span class="chip">OWASP</span></div>
+      </div>
+
+      <div class="node" data-n="doc-writer" style="left:1296px;top:250px">
+        <span class="port i"></span>
+        <div class="hd"><span class="av" style="background:var(--sonnet-bg);color:var(--sonnet)">DW</span><span class="nm">doc-writer</span></div>
+        <div class="rl">Doc d'API, README, commentaires XML, changelog, release.</div>
+        <div class="ft"><span class="mb sonnet">sonnet</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="node" data-n="cloud-engineer" style="left:660px;top:550px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--opus-bg);color:var(--opus)">CL</span><span class="nm">cloud-engineer</span></div>
+        <div class="rl">Azure · AWS · Cloudflare. Hébergement, IaC, secrets, coûts.</div>
+        <div class="ft"><span class="mb opus">opus</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="node" data-n="devsecops-engineer" style="left:872px;top:550px">
+        <span class="port i"></span><span class="port o"></span>
+        <div class="hd"><span class="av" style="background:var(--opus-bg);color:var(--opus)">DS</span><span class="nm">devsecops-engineer</span></div>
+        <div class="rl">Azure DevOps · GitHub. Pipelines, environnements, portes.</div>
+        <div class="ft"><span class="mb opus">opus</span><span class="chip">Bash</span></div>
+      </div>
+
+      <div class="extgroup" style="left:598px;top:690px">
+        <div class="eg-hd">Équipe externe · Grok et Kimi — proposent, ne décident pas</div>
+        <div class="eg-row">
+          <div class="node ext" data-n="ext-architect-grok"><div class="nm">ext-architect-grok</div><div class="pv">Grok · propose</div></div>
+          <div class="node ext" data-n="ext-architect-kimi"><div class="nm">ext-architect-kimi</div><div class="pv">Kimi · propose</div></div>
+          <div class="node ext" data-n="ext-frontend-grok"><div class="nm">ext-frontend-grok</div><div class="pv">Grok · xAI</div></div>
+          <div class="node ext" data-n="ext-frontend-kimi"><div class="nm">ext-frontend-kimi</div><div class="pv">Kimi · Moonshot</div></div>
+        </div>
+        <div class="eg-row">
+          <div class="node ext" data-n="ext-backend-grok"><div class="nm">ext-backend-grok</div><div class="pv">Grok · xAI</div></div>
+          <div class="node ext" data-n="ext-backend-kimi"><div class="nm">ext-backend-kimi</div><div class="pv">Kimi · Moonshot</div></div>
+          <div class="node ext" data-n="ext-qa-tester"><div class="nm">ext-qa-tester</div><div class="pv">tests</div></div>
+          <div class="node ext" data-n="ext-doc-writer"><div class="nm">ext-doc-writer</div><div class="pv">documentation</div></div>
+        </div>
+        <div class="eg-row">
+          <div class="node ext" data-n="ext-security-tester-grok"><div class="nm">ext-security-tester-grok</div><div class="pv">Grok · catalogue</div></div>
+          <div class="node ext" data-n="ext-security-tester-kimi"><div class="nm">ext-security-tester-kimi</div><div class="pv">Kimi · catalogue</div></div>
+        </div>
+        <div class="eg-ft">Sortie : <code>.coding-factory/proposals/</code> — jamais <code>src/</code>.
+        Validation d'architecture et revue finale <b>toujours côté fable</b>.</div>
+      </div>
+
+      <div class="legend">
+        <span><i></i>enchaînement d'agents</span>
+        <span><i class="d"></i>retour sur verdict NO-GO</span>
+        <span><span class="sw" style="background:var(--opus)"></span>opus</span>
+        <span><span class="sw" style="background:var(--fable)"></span>fable</span>
+        <span><span class="sw" style="background:var(--sonnet)"></span>sonnet</span>
+      </div>
+
+    </div>
+  </div>
+
+  <aside class="insp">
+    <div class="insp-hd">
+      <div class="k">Agent sélectionné</div>
+      <h3 id="i-name">orchestrator</h3>
+      <p id="i-desc">Chef d'orchestre. Reçoit une demande brute, détermine la stack cible, planifie la séquence d'agents, les invoque et remonte les blocages.</p>
+    </div>
+    <button class="fluxbtn" id="i-flux">Voir le flux de cet agent</button>
+    <div class="fld">
+      <label>Modèle</label>
+      <div class="sel-fake"><span class="mb sonnet" id="i-modelbadge">sonnet</span><span id="i-model">claude sonnet</span><span class="caret">▾</span></div>
+    </div>
+    <div class="fld">
+      <label>Outils autorisés</label>
+      <div class="taglist" id="i-tools">
+        <span class="chip">Read</span><span class="chip">Write</span><span class="chip">Edit</span>
+        <span class="chip">Glob</span><span class="chip">Grep</span><span class="chip">Bash</span><span class="chip">Task</span>
+      </div>
+    </div>
+    <div class="fld">
+      <label>Skills consultées</label>
+      <div class="taglist" id="i-skills"><span class="chip">stack-profiles</span></div>
+    </div>
+    <div class="fld">
+      <label>Livrables</label>
+      <ul id="i-deliv">
+        <li>Plan d'exécution du pipeline</li>
+        <li>Séquence d'invocations d'agents</li>
+        <li>Rapport de synthèse final</li>
+      </ul>
+    </div>
+    <div class="fld" style="border-bottom:0">
+      <label>Règle non négociable</label>
+      <div class="rules" id="i-rule"><b>Ne jamais deviner la stack.</b> Si <code>coding-factory.json</code> est absent et que l'inspection du dépôt reste ambiguë, la question est posée à l'utilisateur avant tout dispatch.</div>
+    </div>
+  </aside>
+
+</div>
+
+<div class="dock">
+  <div class="dock-tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-d="d1">/new-feature</button>
+    <button role="tab" aria-selected="false" data-d="d2">/review</button>
+    <button role="tab" aria-selected="false" data-d="d3">/ship</button>
+    <button role="tab" aria-selected="false" data-d="d6" id="tablog" style="display:none">Exécution</button>
+    <button role="tab" aria-selected="false" data-d="d5">External Devs</button>
+    <button role="tab" aria-selected="false" data-d="d4">Stacks</button>
+  </div>
+  <div class="dock-body">
+
+    <div class="dpanel on" id="d1">
+      <div class="flow">
+        <div class="fstep gate"><div class="num">01 · JALON</div><b>Détection du contexte</b><div class="ag">orchestrator</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep gate"><div class="num">02 · JALON</div><b>Cadrage</b><div class="ag">project-manager</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep gate"><div class="num">03 · JALON</div><b>Architecture</b><div class="ag">architect · si impact structurel</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">04</div><b>Construction</b><div class="ag">backend · frontend · mobile — en parallèle</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">04b</div><b>Cloud &amp; CI/CD</b><div class="ag">cloud-engineer · devsecops-engineer</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">05</div><b>Revue</b><div class="ag">code-reviewer</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">06</div><b>Recette</b><div class="ag">qa-tester</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep gate"><div class="num">07 · JALON</div><b>Documentation</b><div class="ag">doc-writer</div></div>
+      </div>
+      <p class="dnote"><b>Aucune ressource cloud créée, aucun pipeline déclenché sans accord explicite de
+      l'utilisateur</b> — quel que soit le niveau d'autonomie. Options <code>--sans-cloud</code> et
+      <code>--sans-cicd</code> pour ignorer l'étape 04b.</p>
+      <p class="dnote"><b>Étape sautée ≠ étape réussie.</b> Si l'architecture n'a pas d'impact structurel,
+      l'étape 03 est ignorée — et le rapport final l'indique explicitement plutôt que de la présenter comme
+      validée.</p>
+    </div>
+
+    <div class="dpanel" id="d2">
+      <div class="cmdline">/coding-factory-m:review <span class="fl">feature/favoris</span> --focus=securite</div>
+      <p class="dnote" style="margin-top:0"><b>Périmètre affiché avant de commencer.</b> Au-delà d'une
+      trentaine de fichiers, l'agent propose de découper plutôt que de survoler.</p>
+      <div class="checks" style="margin-top:12px">
+        <div class="chk"><span class="st ok">BLOQ</span><span>Faille de sécurité, perte de données, secret exposé</span></div>
+        <div class="chk"><span class="st ok">MAJ</span><span>Performance dégradée mesurable, erreur non gérée</span></div>
+        <div class="chk"><span class="st ok">MIN</span><span>Lisibilité, nommage, duplication, test secondaire</span></div>
+        <div class="chk"><span class="st nv">REM</span><span>Suggestion sans obligation</span></div>
+      </div>
+      <p class="dnote"><b>Un constat sans scénario concret de déclenchement</b> est rétrogradé en simple
+      remarque, avec mention que la confirmation n'a pas pu être faite. Un faux positif discrédite le
+      rapport entier.</p>
+    </div>
+
+    <div class="dpanel" id="d3">
+      <div class="cmdline">/coding-factory-m:ship <span class="fl">0.4.0</span> --env=production</div>
+      <div class="checks">
+        <div class="chk"><span class="st ok">OK</span><span><code>npm run build</code> — lint et typage compris, aucun avertissement nouveau</span></div>
+        <div class="chk"><span class="st ok">OK</span><span><code>npm test</code> — résultats réels rapportés</span></div>
+        <div class="chk"><span class="st ok">OK</span><span>Aucun secret dans le diff ni dans <code>.env*</code></span></div>
+        <div class="chk"><span class="st ok">OK</span><span>Migrations relues, SQL généré inspecté</span></div>
+        <div class="chk"><span class="st nv">NV</span><span>Build iOS — environnement indisponible</span></div>
+        <div class="chk"><span class="st ok">OK</span><span>Compatibilité des clients mobiles déjà installés</span></div>
+      </div>
+      <p class="dnote"><b>Un seul « NON VÉRIFIÉ » interdit le verdict « prêt à livrer ».</b> L'incertitude se
+      déclare, elle ne s'arrondit pas. Le livrable inclut les critères de retour arrière, base de données
+      comprise.</p>
+    </div>
+
+    <div class="dpanel" id="d6"><div id="dlog"><div class="empty">Lance un scénario depuis le menu Démo.</div></div></div>
+
+    <div class="dpanel" id="d5">
+      <div class="flow">
+        <div class="fstep gate"><div class="num">01</div><b>Plan</b><div class="ag">skill implementation-plan</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">02</div><b>Contexte</b><div class="ag">contrat · dépendances réelles · 2-3 fichiers de référence</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">03</div><b>Délégation</b><div class="ag">appel MCP · une tâche par appel</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><div class="num">04</div><b>Contrôle</b><div class="ag">8 vérifications · compilation · tests</div></div>
+        <div class="farrow">→</div>
+        <div class="fstep gate"><div class="num">05</div><b>Proposition</b><div class="ag">.coding-factory/proposals/ puis revue</div></div>
+      </div>
+      <p class="dnote"><b>Un sous-agent Claude Code tourne toujours sur un modèle Claude.</b> Ces
+      quatre agents ne <i>sont</i> pas Grok ou Kimi : ils les pilotent via deux serveurs MCP livrés
+      dans le plugin, dont les clés restent sur ta machine. Si le serveur est indisponible, l'agent le
+      dit et rend la main — il ne bascule jamais silencieusement sur sa propre génération.</p>
+      <p class="dnote"><b>Jamais de délégation</b> sur l'authentification, l'autorisation, la
+      cryptographie, le paiement ni les données personnelles. Aucun secret dans un prompt sortant :
+      ce qui part vers une API tierce ne revient pas.</p>
+    </div>
+
+    <div class="dpanel" id="d4">
+      <div class="checks" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+        <div class="chk"><span class="st ok">A</span><span><b>mern</b><br>Express · React · React Native — <code>packages/shared</code> partagé par les trois</span></div>
+        <div class="chk"><span class="st ok">B</span><span><b>mevn</b><br>Express · Vue · React Native — frontière au contrat d'API</span></div>
+        <div class="chk"><span class="st ok">C</span><span><b>next-fullstack</b><br>Next.js, front + API — frontière client/serveur explicite (<code>server-only</code>)</span></div>
+      </div>
+      <p class="dnote">Détection via <code>coding-factory.json</code>, sinon par inspection des fichiers
+      (<code>package.json</code>, <code>next.config.*</code>, <code>prisma/schema.prisma</code>, <code>metro.config.js</code>…).
+      <b>En cas d'ambiguïté persistante, l'orchestrateur demande.</b></p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const DATA={
+ "orchestrator":{d:"Chef d'orchestre. Reçoit une demande brute, détermine la stack cible, planifie la séquence d'agents, les invoque et remonte les blocages.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","Task"],s:["stack-profiles"],
+   l:["Plan d'exécution du pipeline","Séquence d'invocations d'agents","Rapport de synthèse final"],
+   r:"<b>Ne jamais deviner la stack.</b> Si <code>coding-factory.json</code> est absent et que l'inspection du dépôt reste ambiguë, la question est posée à l'utilisateur avant tout dispatch."},
+ "product-manager":{d:"Gardien du pourquoi : vision produit, roadmap, registre des decisions produit (D-xx), criteres de succes. Prepare les arbitrages, ne les tranche pas.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep"],s:["product-decision-record"],
+   l:["docs/product/VISION.md et ROADMAP.md","Registre des decisions produit D-xx","Briefs d'arbitrage (options, cout, consequences)","Criteres de succes d'une feature"],
+   r:"<b>Il prepare, il ne decide pas.</b> Chaque brief se termine par <code>Decision attendue de : l'utilisateur</code>. Une exception a une decision actee est elle-meme une decision : elle passe par un arbitrage, jamais par une note glissee dans un coin."},
+ "project-manager":{d:"Transforme une demande floue en périmètre exploitable : problème, personas, user stories, critères d'acceptation, priorisation, risques.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep"],s:["project-scripts"],
+   l:["docs/features/&lt;slug&gt;/scope.md","Critères d'acceptation en Gherkin","Backlog et plan de sprint"],
+   r:"<b>La section « questions ouvertes » n'est jamais vide au premier passage.</b> Aucun trou n'est comblé par une supposition silencieuse : l'hypothèse est écrite et marquée <code>À VALIDER</code>."},
+ "architect":{d:"Définit la structure de la solution, les frontières entre couches, le modèle de données, les contrats d'API et les choix transverses. Documente chaque décision en ADR.",m:"fable",mn:"claude fable",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["stack-profiles","node-backend-conventions","architecture-decision-record"],
+   l:["Structure de solution","Contrats d'API et DTO","Modèle de données et migrations","Un ADR par décision non triviale"],
+   r:"<b>Ne pas sur-architecturer.</b> Pour un CRUD de trois entités, une structure verticale simple est le bon choix et doit être annoncée comme tel. Chaque décision indique son coût de sortie."},
+ "backend-developer":{d:"Implémente l'API Express ou la couche serveur Next : endpoints, cas d'usage, persistance Prisma, validation zod, authentification, migrations et tests.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["node-backend-conventions","stack-profiles","test-strategy-js"],
+   l:["Code compilé, tests passants","Migrations Prisma relues","Résumé des endpoints exposés"],
+   r:"<b>Aucun écart silencieux au contrat d'API.</b> S'il faut s'en écarter, on remonte. Pas de secret en dur, erreurs en <code>ProblemDetails</code>, <code>CancellationToken</code> propagé jusqu'à la base."},
+ "frontend-developer":{d:"Implémente l'interface web selon la stack détectée — React, Vue ou Next — en consommant le contrat d'API défini par l'architecte.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["frontend-conventions","stack-profiles"],
+   l:["Composants et routes","Client d'API généré depuis l'OpenAPI","Comportements d'erreur implémentés"],
+   r:"<b>Trois états obligatoires sur toute vue asynchrone :</b> chargement, erreur, vide. Une vue qui n'implémente que le cas nominal est incomplète et sera refusée en revue."},
+ "mobile-developer":{d:"Implémente l'application mobile — React Native / Expo — en consommant les mêmes contrats d'API que le web.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["mobile-conventions","stack-profiles"],
+   l:["Écrans et navigation","Comportement hors ligne","Permissions et stockage sécurisé"],
+   r:"<b>Le réseau est un cas nominal, pas une exception.</b> Chargement, erreur, vide <i>et</i> hors ligne. Jetons dans le Keychain ou le Keystore, jamais dans les préférences en clair."},
+ "ux-ui-designer":{d:"Designer UX / UI. Interroge Mobbin pour un rapport de références du même type d'écran, puis produit trois directions distinctes en wireframe ou haute fidélité, en HTML autonome, avec document de passation.",m:"opus",mn:"claude opus",t:["Read","Write","Edit","Glob","Grep","Bash","MCP Mobbin"],s:["design-system-sync","design-research-mobbin","wireframe-production","hifi-production","design-handoff"],
+   l:["design-system.md — tokens récupérés et composants manquants","references.html — rapport Mobbin et table de traçabilité","direction-1 / -2 / -3 .html","HANDOFF.md — tokens, états, textes exacts"],
+   r:"<b>Trois nuances de la même mise en page ne sont pas trois directions.</b> Chaque proposition porte un parti pris explicite : ce qu'elle privilégie, ce qu'elle sacrifie. Et aucun commentaire n'est écrit sur une capture Mobbin sans l'avoir réellement regardée."},
+ "cloud-engineer":{d:"Expert cloud pour l'hébergement applicatif — Azure, AWS et Cloudflare. Choisit les services, dimensionne, écrit l'IaC, configure réseau, secrets, certificats, observabilité et coûts.",m:"opus",mn:"claude opus",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["cloud-hosting-azure","cloud-hosting-aws","cloud-edge-cloudflare","architecture-decision-record"],
+   l:["Infrastructure as code (Bicep, Terraform, CDK)","Réseau, secrets, certificats","Plan d'observabilité et d'alerte","Estimation de coût datée, avec ses hypothèses"],
+   r:"<b>Aucune ressource créée, modifiée ou détruite sans accord explicite.</b> Le <code>plan</code> ou le <code>what-if</code> est montré, puis on attend. La gouvernance de tenant et la landing zone relèvent de MSInfraAndCyber, pas de cet agent."},
+ "devsecops-engineer":{d:"Expert DevOps et DevSecOps sur Azure DevOps et GitHub. Pipelines CI/CD, environnements et approbations, stratégies de branche, et sécurité intégrée à toute la chaîne.",m:"opus",mn:"claude opus",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["azure-devops-platform","github-platform","devsecops-supply-chain","test-strategy-js"],
+   l:["Pipelines YAML versionnés","Environnements, approbations, règles de branche","Portes de sécurité avec seuils et propriétaires","Liste des secrets à créer manuellement"],
+   r:"<b>On construit une fois, on déploie plusieurs fois.</b> Un artefact reconstruit à chaque environnement n'est pas le même artefact — c'est ainsi qu'on livre en production un binaire jamais testé. Identité fédérée, jamais de secret de longue durée."},
+ "ext-architect-grok":{d:"External Architect — propose une architecture en pilotant Grok (xAI). Il ne décide pas : l'architecte interne note, arbitre et engage la décision dans un ADR.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","grok_generate_code"],s:["architecture-arbitration","architecture-decision-record","implementation-plan","external-delegation"],
+   l:["ARCHITECTURE.md — structure, contrats, modèle de données","ADR-draft-*.md avec options et coût de sortie","PROPOSAL.md — 8 contrôles, niveau de confiance point par point"],
+   r:"<b>Aucun chiffre non sourcé.</b> Performance, coût, quota : soit la source est citée, soit c'est marqué <code>À VÉRIFIER</code>. Un modèle génératif produit des chiffres très assurés et entièrement inventés — et un chiffre inventé dans un document d'architecture survit des années."},
+ "ext-architect-kimi":{d:"External Architect — propose une architecture en pilotant Kimi (Moonshot). Il ne décide pas : l'architecte interne note, arbitre et engage la décision dans un ADR.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","kimi_generate_code"],s:["architecture-arbitration","architecture-decision-record","implementation-plan","external-delegation"],
+   l:["ARCHITECTURE.md — structure, contrats, modèle de données","ADR-draft-*.md avec options et coût de sortie","PROPOSAL.md — 8 contrôles, niveau de confiance point par point"],
+   r:"<b>Tu ne décides pas.</b> Ta proposition est une contribution. Et si les trois architectures convergent, c'est une information — pas une preuve : trois modèles peuvent partager le même biais."},
+ "ext-qa-tester":{d:"External QA — fait écrire les tests par Grok ou Kimi, puis vérifie qu'ils testent réellement quelque chose. Le fournisseur se choisit à l'invocation ou dans coding-factory.json.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","generate_code"],s:["test-strategy-js","external-delegation","implementation-plan"],
+   l:["Tests unitaires, d'intégration et E2E","Résultat des 8 contrôles","Verdict GO / GO avec réserves / NO-GO"],
+   r:"<b>Le seul contrôle qui prouve quelque chose : casser volontairement le code et vérifier que les tests échouent.</b> Un test qui passe est facile à écrire ; un test qui échoue quand il doit échouer est la seule preuve qu'il teste."},
+ "ext-doc-writer":{d:"External Doc Writer — fait rédiger la documentation par Grok ou Kimi, puis vérifie chaque affirmation contre le code réel.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","generate_code"],s:["docs-standards","external-delegation","implementation-plan"],
+   l:["README, guide de démarrage, doc d'API","Changelog et notes de release","Liste de ce qui a été supprimé parce qu'inventé"],
+   r:"<b>Une documentation fausse coûte plus cher qu'une absence de documentation, parce qu'elle est crue.</b> Chaque comportement décrit est vérifié dans le code, chaque commande est exécutée, ou porte la mention « non vérifiée dans cet environnement »."},
+ "ext-frontend-grok":{d:"External Developer — frontend web. Délègue la génération à Grok (xAI), contrôle le code reçu, corrige, puis dépose une proposition. Agent Claude qui pilote un modèle tiers, pas le modèle lui-même.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","grok_generate_code"],s:["implementation-plan","external-delegation","frontend-conventions","stack-profiles"],
+   l:["Dossier .coding-factory/proposals/","PLAN.md — plan issu de EXTERNAL-SPEC.md","PROPOSAL.md — fournisseur, modèle, prompt, corrections","Résultat des 8 contrôles"],
+   r:"<b>Pas de spécification, pas de délégation.</b> Si <code>EXTERNAL-SPEC.md</code> manque ou reste incomplète, l'agent s'arrête et la demande — il ne la reconstitue pas en fouillant le dépôt. Et si le serveur MCP est indisponible, il le dit et rend la main : un agent externe qui produit du Claude en se faisant passer pour Grok fausse tout l'intérêt de la comparaison."},
+ "ext-frontend-kimi":{d:"External Developer — frontend web. Délègue la génération à Kimi (Moonshot), contrôle le code reçu, corrige, puis dépose une proposition. Agent Claude qui pilote un modèle tiers, pas le modèle lui-même.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","kimi_generate_code"],s:["implementation-plan","external-delegation","frontend-conventions","stack-profiles"],
+   l:["Dossier .coding-factory/proposals/","PLAN.md — plan issu de EXTERNAL-SPEC.md","PROPOSAL.md — fournisseur, modèle, prompt, corrections","Résultat des 8 contrôles"],
+   r:"<b>Pas de spécification, pas de délégation.</b> Si <code>EXTERNAL-SPEC.md</code> manque ou reste incomplète, l'agent s'arrête et la demande — il ne la reconstitue pas en fouillant le dépôt. Et si le serveur MCP est indisponible, il le dit et rend la main : un agent externe qui produit du Claude en se faisant passer pour Kimi fausse tout l'intérêt de la comparaison."},
+ "ext-backend-grok":{d:"External Developer — backend Node/TypeScript. Délègue la génération à Grok (xAI), contrôle le code reçu, corrige, puis dépose une proposition. Agent Claude qui pilote un modèle tiers, pas le modèle lui-même.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","grok_generate_code"],s:["implementation-plan","external-delegation","node-backend-conventions","stack-profiles"],
+   l:["Dossier .coding-factory/proposals/","PLAN.md — plan issu de EXTERNAL-SPEC.md","PROPOSAL.md — fournisseur, modèle, prompt, corrections","Résultat des 8 contrôles"],
+   r:"<b>Pas de spécification, pas de délégation.</b> Si <code>EXTERNAL-SPEC.md</code> manque ou reste incomplète, l'agent s'arrête et la demande — il ne la reconstitue pas en fouillant le dépôt. Et si le serveur MCP est indisponible, il le dit et rend la main : un agent externe qui produit du Claude en se faisant passer pour Grok fausse tout l'intérêt de la comparaison."},
+ "ext-backend-kimi":{d:"External Developer — backend Node/TypeScript. Délègue la génération à Kimi (Moonshot), contrôle le code reçu, corrige, puis dépose une proposition. Agent Claude qui pilote un modèle tiers, pas le modèle lui-même.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","kimi_generate_code"],s:["implementation-plan","external-delegation","node-backend-conventions","stack-profiles"],
+   l:["Dossier .coding-factory/proposals/","PLAN.md — plan issu de EXTERNAL-SPEC.md","PROPOSAL.md — fournisseur, modèle, prompt, corrections","Résultat des 8 contrôles"],
+   r:"<b>Pas de spécification, pas de délégation.</b> Si <code>EXTERNAL-SPEC.md</code> manque ou reste incomplète, l'agent s'arrête et la demande — il ne la reconstitue pas en fouillant le dépôt. Et si le serveur MCP est indisponible, il le dit et rend la main : un agent externe qui produit du Claude en se faisant passer pour Kimi fausse tout l'intérêt de la comparaison."},
+ "code-reviewer":{d:"Analyse un diff, une PR ou un ensemble de fichiers et produit un rapport classé par sévérité. Ne modifie pas le code : il décrit et propose.",m:"fable",mn:"claude fable",t:["Read","Glob","Grep","Bash"],s:["code-review-checklist"],
+   l:["Rapport par sévérité","Scénario de déclenchement par constat","Verdict GO / GO avec réserves / NO-GO"],
+   r:"<b>Un constat sans scénario concret n'est pas un constat, c'est une intuition.</b> Soit le scénario est trouvé, soit le constat descend en remarque avec mention que la confirmation a échoué."},
+ "qa-tester":{d:"Construit la stratégie de test, écrit les tests automatisés, reproduit les bugs avec un scénario minimal et vérifie les critères d'acceptation.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["test-strategy-js"],
+   l:["Tests unitaires, d'intégration et E2E","Reproduction minimale des bugs","Verdict go / no-go"],
+   r:"<b>Ne jamais rapporter un taux de couverture non mesuré.</b> Un critère non vérifiable automatiquement est listé en « vérification manuelle requise », jamais validé en silence."},
+ "security-tester":{d:"Pentest applicatif. Cherche les failles OWASP, les prouve par un scenario reproductible et propose la correction. Declenchement automatique en dev et en QA (local), sur demande sur recette et en production.",m:"opus",mn:"claude opus",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["app-security-testing"],
+   l:["Failles prouvees : gravite, famille OWASP, ou, preuve, impact, correction","Faux positifs ecartes, avec le motif","Verdict GO / GO avec reserves / NO-GO"],
+   r:"<b>La barriere de production est absolue.</b> Aucun test actif sur la production sans autorisation ecrite du client final, confirmee dans la seance. Et <i>libre</i> ne veut pas dire <i>teste sans qu'on le demande</i> : la recette est libre, et ne se teste que sur demande."},
+ "ext-security-tester-grok":{d:"External Security Tester — fait produire par Grok (xAI) un catalogue de cas de test de securite a partir de la surface publique, puis le controle. Ne lance aucun test actif : l'execution reste au security-tester interne.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","grok_generate_code"],s:["app-security-testing","external-delegation","implementation-plan"],
+   l:["CATALOGUE.md — cas par famille OWASP, cible, hypothese, mutant oui/non","PLAN.md — perimetre confie et familles couvertes","PROPOSAL.md — ce qui a ete envoye, ce qui a ete refuse, cas ecartes"],
+   r:"<b>Un catalogue n'est pas une autorisation.</b> Rien de ce que renvoie Grok n'autorise un test, une cible ou un environnement. Aucun hostname ne part vers le modele externe : ce qu'il ignore, il ne peut pas suggerer de l'attaquer."},
+ "ext-security-tester-kimi":{d:"External Security Tester — fait produire par Kimi (Moonshot) un catalogue de cas de test de securite a partir de la surface publique, puis le controle. Ne lance aucun test actif : l'execution reste au security-tester interne.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash","kimi_generate_code"],s:["app-security-testing","external-delegation","implementation-plan"],
+   l:["CATALOGUE.md — cas par famille OWASP, cible, hypothese, mutant oui/non","PLAN.md — perimetre confie et familles couvertes","PROPOSAL.md — ce qui a ete envoye, ce qui a ete refuse, cas ecartes"],
+   r:"<b>Un catalogue n'est pas une autorisation.</b> Rien de ce que renvoie Kimi n'autorise un test, une cible ou un environnement. Aucun hostname ne part vers le modele externe : ce qu'il ignore, il ne peut pas suggerer de l'attaquer."},
+ "doc-writer":{d:"Produit et maintient la documentation : README, guide de démarrage, doc d'API, commentaires XML, changelog et notes de release.",m:"sonnet",mn:"claude sonnet",t:["Read","Write","Edit","Glob","Grep","Bash"],s:["docs-standards"],
+   l:["README et guide de démarrage","Documentation d'API enrichie","Changelog et notes de release"],
+   r:"<b>Ne jamais documenter un comportement non vérifié dans le code.</b> Toute commande d'un guide a été exécutée, ou porte la mention <code>non vérifiée dans cet environnement</code>."}
+};
+function select(name){
+  const d=DATA[name]; if(!d)return;
+  document.querySelectorAll('.node').forEach(n=>n.classList.toggle('sel',n.dataset.n===name));
+  document.querySelectorAll('.rail a[data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n===name));
+  document.getElementById('i-name').textContent=name;
+  document.getElementById('i-desc').textContent=d.d;
+  const mb=document.getElementById('i-modelbadge'); mb.className='mb '+d.m; mb.textContent=d.m;
+  document.getElementById('i-model').textContent=d.mn;
+  document.getElementById('i-tools').innerHTML=d.t.map(x=>'<span class="chip">'+x+'</span>').join('');
+  document.getElementById('i-skills').innerHTML=d.s.map(x=>'<span class="chip">'+x+'</span>').join('');
+  document.getElementById('i-deliv').innerHTML=d.l.map(x=>'<li>'+x+'</li>').join('');
+  document.getElementById('i-rule').innerHTML=d.r;
+}
+/* Clic simple sur un noeud du canevas : selection ET ouverture du flux de l'agent — c'est le
+   geste attendu pour « voir ce que fait cet agent ». La liste de gauche, elle, ne fait que
+   selectionner : on y parcourt le catalogue sans vouloir ouvrir une fenetre a chaque nom. */
+document.querySelectorAll('.node').forEach(n=>n.addEventListener('click',function(){
+  select(n.dataset.n); openFlux(n.dataset.n);
+}));
+document.querySelectorAll('.rail a[data-n]').forEach(a=>a.addEventListener('click',()=>select(a.dataset.n)));
+
+/* ==================== ACTIVITÉ DES AGENTS & FLUX PAR AGENT ====================
+   Deux mécanismes, valables en mode Démo comme en mode Live :
+   - un halo respirant + un compteur de durée sur le noeud dont l'agent travaille ;
+   - un flux par agent, consultable dans une modale, alimenté par les mêmes événements.
+   Ce que ce flux NE contient PAS : le texte rédigé par l'agent. Les hooks ne le
+   transportent pas, et le collecteur n'enregistre jamais de contenu de fichier ni de
+   sortie d'outil — c'est une règle de conception, pas un oubli. ============== */
+
+const AGENT_LOG = Object.create(null);   // nom d'agent -> [{t, kind, b}]
+const RUNSINCE  = Object.create(null);   // nom d'agent -> ms de démarrage
+const PANELS    = new Map();             // agent -> fenêtre de flux ouverte
+let   PZ        = 400;                   // compteur de plan (z-index) des fenêtres
+
+/* ==================== FILS ANIMÉS EN MODE LIVE ====================
+   En mode Démo, chaque étape du scénario nomme explicitement les fils (data-w)
+   à allumer. En mode Live, on ne dispose que du couple (agent appelant, agent
+   cible) fourni par le hook PreToolUse sur l'outil Agent/Task : cette table
+   fait la correspondance nom d'agent -> code court utilisé dans data-w, pour
+   retrouver le même <path class="wire"> et lui appliquer la même animation
+   (voir @keyframes flow). Un couple qui ne correspond à aucun fil du schéma
+   ne fait rien — même logique de dégradation que le reste de la console. ==== */
+const WIRE_CODE = {
+  orchestrator:'or', 'product-manager':'pd', 'project-manager':'pm', architect:'ar', 'ux-ui-designer':'ux',
+  'backend-developer':'be', 'frontend-developer':'fe', 'mobile-developer':'mo',
+  'cloud-engineer':'cl', 'devsecops-engineer':'ds', 'code-reviewer':'cr',
+  'qa-tester':'qa', 'doc-writer':'dw'
+};
+const WIRE_BY_TARGET = Object.create(null);   // agent cible -> <path> actuellement allumé
+function wireEl(from, to){
+  const a=WIRE_CODE[from], b=WIRE_CODE[to];
+  if(!a || !b) return null;
+  return document.querySelector('.wire[data-w="'+a+'>'+b+'"]');
+}
+function wireOn(from, to){
+  const el=wireEl(from, to); if(!el) return false;   // paire hors du schéma canonique
+  el.classList.remove('past'); el.classList.add('on');
+  WIRE_BY_TARGET[to]=el;
+  return true;
+}
+function wireOff(to){
+  const el=WIRE_BY_TARGET[to]; if(!el) return;
+  el.classList.remove('on'); el.classList.add('past');
+  delete WIRE_BY_TARGET[to];
+}
+function resetWires(){
+  Object.keys(WIRE_BY_TARGET).forEach(function(k){ delete WIRE_BY_TARGET[k]; });
+}
+
+const KIND = {
+  start:['start','démarrage'], disp:['disp','dispatch'], write:['write','écriture'],
+  end:['end','fin'], note:['warnk','note'], out:['','étape'],
+  gateok:['gateok','porte verte'], gateko:['gateko','porte rouge']
+};
+const AM_FOOT = "Flux reconstitué à partir des hooks du plugin : démarrages, dispatches, "
+  + "écritures et fins d'agent. Le texte que l'agent rédige n'y figure pas — les hooks ne le "
+  + "transportent pas. Quand un événement ne nomme pas son agent, il est attribué au seul "
+  + "agent actif à cet instant, et la ligne le signale.";
+
+function escH(s){ return String(s==null?'':s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function nodeEls(name){ return document.querySelectorAll('.node[data-n="'+name+'"]'); }
+function fmtDur(s){ return s<60 ? s+'s' : Math.floor(s/60)+'m'+String(s%60).padStart(2,'0'); }
+
+/* chaque noeud reçoit, une seule fois, son compteur de durée, sa pastille de flux
+   et son anneau d'arrivée */
+document.querySelectorAll('.node').forEach(function(n){
+  const b=document.createElement('span'); b.className='wk'; b.textContent='0s'; n.appendChild(b);
+  const d=document.createElement('span'); d.className='msgdot'; d.textContent='0';
+  d.title="Voir le flux de cet agent";
+  d.addEventListener('click', function(ev){ ev.stopPropagation(); openFlux(n.dataset.n); });
+  n.appendChild(d);
+  const a=document.createElement('span'); a.className='arv'; n.appendChild(a);
+  n.addEventListener('dblclick', function(){ openFlux(n.dataset.n); });
+});
+
+/* Invocation depuis la boucle principale : le hook PreToolUse(Agent) ne nomme alors aucun
+   agent appelant (`agent_type` n'existe que dans un sous-agent). Il n'y a donc pas de passage
+   de main entre deux agents, et allumer un fil affirmerait un enchaînement qui n'a pas eu lieu.
+   On signale uniquement le fait vérifiable, sur le noeud cible : il vient d'être invoqué.
+   Le garde : PreToolUse puis SubagentStart décrivent la même invocation — un seul pulse. */
+function pulseArrive(name){
+  if(!name) return;
+  nodeEls(name).forEach(function(n){
+    if(n.classList.contains('arrive')) return;
+    n.classList.add('arrive');
+    setTimeout(function(){ n.classList.remove('arrive'); }, 2400);
+  });
+}
+
+/* ============ PLUSIEURS INSTANCES D'UN MEME AGENT ============
+   L'orchestrateur peut lancer n instances du meme agent en une seule salve, une par lot
+   (voir la skill work-lots). Le canevas n'a qu'un noeud par TYPE d'agent : sans compteur
+   d'instances, la premiere fin recue ferait basculer le noeud en « termine » alors que les
+   autres instances travaillent encore — la console annoncerait une fin fausse.
+
+   Cle d'instance : l'`agent_id` du hook, unique par instance et stable entre SubagentStart
+   et SubagentStop. Quand il manque — mode Demo, ou dispatch dont on ne connait pas encore
+   l'instance cible — le type d'agent sert de cle, ce qui redonne exactement le comportement
+   d'origine a une seule instance.
+
+   Regle : le noeud ne passe « termine » que quand la DERNIERE instance s'arrete. ========= */
+const INST = Object.create(null);   // type -> {seq, live:Map(cle->ms), num:Map(cle->numero)}
+
+function instOf(type){
+  return INST[type] || (INST[type] = {seq:0, live:new Map(), num:new Map(), meta:new Map()});
+}
+/* Metadonnees par instance. Tout vient des hooks : agent_id, session, horodatages, et le
+   dernier message de l'agent sur SubagentStop — le seul « retour » que le collecteur
+   transporte, tronque a 240 caracteres. On ne fabrique rien ici. */
+function instMeta(type, key, patch){
+  if(!type || !key) return;
+  const s=instOf(type), cur=s.meta.get(key) || {};
+  Object.keys(patch).forEach(function(k){ if(patch[k]!=null && patch[k]!=='') cur[k]=patch[k]; });
+  s.meta.set(key, cur);
+}
+function metaByNum(type, num){
+  const s=instOf(type);
+  const it=s.meta.entries();
+  for(let e=it.next(); !e.done; e=it.next()){
+    if(s.num.get(e.value[0])===num){
+      const o=Object.assign({}, e.value[1]);
+      o.cle=e.value[0]; o.num=num; o.active=s.live.has(e.value[0]);
+      return o;
+    }
+  }
+  return null;
+}
+function instNum(type, key){
+  const s=instOf(type), k=key||type;
+  if(!s.num.has(k)) s.num.set(k, ++s.seq);
+  return s.num.get(k);
+}
+function liveCount(type){ return instOf(type).live.size; }
+function seenCount(type){ return instOf(type).num.size; }
+
+/* Un dispatch (PreToolUse sur l'outil Agent) precede le demarrage (SubagentStart) et ne
+   connait pas encore l'agent_id de l'instance cible. On reserve donc une place sous une cle
+   provisoire, que SubagentStart vient reclamer — sans quoi la meme instance serait comptee
+   deux fois. On conserve l'heure du dispatch, plus juste que celle du demarrage. */
+function pendingKey(type){ return 'pending:'+type+':'+(instOf(type).seq+1); }
+function claimPending(type, key){
+  const s=instOf(type); if(!key) return false;
+  const p=Array.from(s.live.keys()).filter(function(k){ return String(k).indexOf('pending:')===0; });
+  if(!p.length) return false;
+  const k=p[0], since=s.live.get(k), n=s.num.get(k), m=s.meta.get(k);
+  s.live.delete(k); s.num.delete(k); s.meta.delete(k);
+  if(!s.live.has(key)) s.live.set(key, since);
+  if(n && !s.num.has(key)) s.num.set(key, n);
+  if(m && !s.meta.has(key)) s.meta.set(key, m);
+  return true;
+}
+/* Signal de fin qui ne nomme pas son instance (PostToolUse sur l'outil Agent). Sans ambiguite
+   avec une seule instance ; avec plusieurs il ne dit pas laquelle s'arrete, et SubagentStop —
+   qui porte l'agent_id — fera foi. On ne devine pas : on ne libere que le cas certain. */
+function releaseOne(type){
+  const s=instOf(type);
+  const p=Array.from(s.live.keys()).filter(function(k){ return String(k).indexOf('pending:')===0; });
+  if(p.length){ markWorking(type, false, p[0]); return true; }
+  if(s.live.size===1){ markWorking(type, false, Array.from(s.live.keys())[0]); return true; }
+  return false;
+}
+
+/* Texte du badge pose sur le noeud. Avec plusieurs instances actives, la duree affichee est
+   celle de la PLUS ANCIENNE encore en cours — le detail par instance est dans la modale. */
+function wkText(type){
+  const c=liveCount(type);
+  const dur=RUNSINCE[type] ? fmtDur(Math.round((Date.now()-RUNSINCE[type])/1000)) : '0s';
+  return c>1 ? '\u00d7'+c+' \u00b7 '+dur : dur;
+}
+function paintWk(type){
+  const c=liveCount(type), tx=wkText(type);
+  nodeEls(type).forEach(function(n){
+    const w=n.querySelector('.wk'); if(w) w.textContent=tx;
+    n.classList[c>1 ? 'add' : 'remove']('multi');
+  });
+}
+
+function markWorking(name, on, key){
+  if(!name) return;
+  const s=instOf(name), k=key||name;
+  if(on){
+    instNum(name, k);
+    if(!s.live.has(k)) s.live.set(k, Date.now());
+  } else {
+    s.live.delete(k);
+  }
+  if(s.live.size){
+    RUNSINCE[name]=Math.min.apply(null, Array.from(s.live.values()));
+  } else {
+    delete RUNSINCE[name];
+  }
+  paintWk(name);
+  fxRefresh(name);
+}
+function stopAllWorking(){
+  Object.keys(INST).forEach(function(type){
+    Array.from(instOf(type).live.keys()).forEach(function(k){ markWorking(type,false,k); });
+  });
+}
+/* Attribution d'une ecriture qui ne nomme pas son agent : elle n'est deductible que s'il y a
+   exactement UNE instance active dans toute la scene. Plusieurs instances du meme type
+   rendent la deduction impossible — on prefere ne rien affirmer. */
+function soleRunner(){
+  const k=Object.keys(RUNSINCE);
+  if(k.length!==1) return null;
+  return liveCount(k[0])===1 ? k[0] : null;
+}
+
+setInterval(function(){
+  Object.keys(RUNSINCE).forEach(function(name){ paintWk(name); });
+  Object.keys(RUNSINCE).forEach(function(name){ if(PANELS.has(name)) fxRefresh(name); });
+}, 1000);
+
+function record(name, t, kind, body, key){
+  if(!name) return;
+  // i = 0 quand le hook ne nomme pas l'instance : on ne fabrique pas un numero, sinon chaque
+  // evenement anonyme creerait une instance fantome. Le 0 est affiche comme non attribue.
+  const i = key ? instNum(name, key) : 0;
+  if(key){
+    const m=instOf(name).meta.get(key) || {};
+    m.n=(m.n||0)+1;
+    if(kind==='write') m.w=(m.w||0)+1;
+    if(kind==='disp')  m.d=(m.d||0)+1;
+    instOf(name).meta.set(key, m);
+  }
+  (AGENT_LOG[name] || (AGENT_LOG[name]=[])).push({t:t, kind:kind, b:body, i:i});
+  const n=AGENT_LOG[name].length;
+  nodeEls(name).forEach(function(el){
+    el.classList.add('hasmsg');
+    const d=el.querySelector('.msgdot'); if(d) d.textContent = n>99 ? '99+' : String(n);
+  });
+  fxRefresh(name);
+}
+function clearFlux(){
+  Object.keys(AGENT_LOG).forEach(function(k){ delete AGENT_LOG[k]; });
+  Object.keys(RUNSINCE).forEach(function(k){ delete RUNSINCE[k]; });
+  Object.keys(INST).forEach(function(k){ delete INST[k]; });
+  PANELS.forEach(function(p){ p.inst=null; });
+  document.querySelectorAll('.node').forEach(function(n){ n.classList.remove('multi'); });
+  document.querySelectorAll('.node').forEach(function(n){
+    n.classList.remove('hasmsg');
+    const d=n.querySelector('.msgdot'); if(d) d.textContent='0';
+    const w=n.querySelector('.wk'); if(w) w.textContent='0s';
+  });
+  fxRefreshAll();
+}
+
+/* ============ FENETRES DE FLUX : NON MODALES, DEPLACABLES, MULTIPLES ============
+   Une fenetre par agent, ouvrable en meme temps que les autres. Chacune garde son propre
+   filtre d'instance et son propre suivi du direct : comparer deux agents d'une meme salve
+   suppose de pouvoir figer l'un pendant que l'autre defile. Reouvrir un agent deja ouvert
+   ramene sa fenetre au premier plan plutot que d'en creer une seconde. =================== */
+function fxOf(name){ return PANELS.get(name) || null; }
+function fxFront(p){ p.el.style.zIndex = ++PZ; }
+
+function fxPlace(el){
+  /* Cascade : le decalage vertical vaut la hauteur d'un en-tete complet, pas quelques pixels.
+     Sinon l'en-tete de la fenetre du dessous — et sa croix de fermeture, qui est a droite —
+     passe sous la fenetre suivante : elle devient impossible a saisir ou a fermer. */
+  const k = PANELS.size % 8;
+  const w = el.offsetWidth || 620, h = 380;
+  let x = 150 + k*28, y = 80 + k*56;
+  x = Math.min(x, Math.max(8, window.innerWidth  - w - 8));
+  y = Math.min(y, Math.max(8, window.innerHeight - h - 8));
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+}
+
+function fxDrag(el, handle){
+  let sx=0, sy=0, ox=0, oy=0, on=false;
+  handle.addEventListener('pointerdown', function(e){
+    if(e.target.closest('button, select, input, label')) return;
+    on=true; sx=e.clientX; sy=e.clientY;
+    const r=el.getBoundingClientRect(); ox=r.left; oy=r.top;
+    el.classList.add('dragging');
+    try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  handle.addEventListener('pointermove', function(e){
+    if(!on) return;
+    /* On borne le deplacement pour qu'une fenetre ne puisse jamais devenir injoignable :
+       l'en-tete reste toujours attrapable a l'ecran. */
+    const nx=ox+(e.clientX-sx), ny=oy+(e.clientY-sy);
+    el.style.left = Math.max(120 - el.offsetWidth, Math.min(nx, window.innerWidth  - 120)) + 'px';
+    el.style.top  = Math.max(0,                    Math.min(ny, window.innerHeight - 44 )) + 'px';
+  });
+  const fin=function(){ on=false; el.classList.remove('dragging'); };
+  handle.addEventListener('pointerup', fin);
+  handle.addEventListener('pointercancel', fin);
+}
+
+function openFlux(name){
+  if(!name) return;
+  const dejala = fxOf(name);
+  if(dejala){ fxFront(dejala); fxRefresh(name); return; }
+
+  const el=document.createElement('div');
+  el.className='flux'; el.dataset.n=name;
+  el.innerHTML =
+      '<div class="fx-hd">'
+    +   '<span class="av"></span>'
+    +   '<span class="id"><h4></h4><p></p></span>'
+    +   '<span class="state">inactif</span>'
+    +   '<button class="x" title="Fermer cette fenêtre">✕</button>'
+    + '</div>'
+    + '<div class="fx-bar">'
+    +   '<label><input type="checkbox" class="fx-follow" checked> suivre le direct</label>'
+    +   '<label class="fx-instwrap" style="display:none">instance <select class="fx-inst"></select></label>'
+    +   '<span class="fx-count">0 message</span>'
+    +   '<span class="sp">source : hooks du plugin</span>'
+    + '</div>'
+    + '<div class="fx-meta"></div>'
+    + '<div class="fx-stream"></div>'
+    + '<div class="fx-foot"></div>';
+  document.body.appendChild(el);
+
+  const p={el:el, inst:null};
+  PANELS.set(name, p);
+  fxPlace(el); fxFront(p);
+  fxDrag(el, el.querySelector('.fx-hd'));
+  el.addEventListener('pointerdown', function(){ fxFront(p); });
+  el.querySelector('.x').addEventListener('click', function(){ closeFlux(name); });
+  el.querySelector('.fx-inst').addEventListener('change', function(){
+    p.inst = this.value==='' ? null : Number(this.value);
+    fxRefresh(name);
+  });
+  if(DATA[name]) select(name);
+  fxRefresh(name);
+}
+
+function closeFlux(name){
+  if(name==null){ Array.from(PANELS.keys()).forEach(closeFlux); return; }
+  const p=fxOf(name); if(!p) return;
+  p.el.remove(); PANELS.delete(name);
+}
+function fxRefreshAll(){ Array.from(PANELS.keys()).forEach(fxRefresh); }
+
+function fxHeader(name, p){
+  const src=document.querySelector('.node[data-n="'+name+'"] .av');
+  const av=p.el.querySelector('.av');
+  if(src){ av.textContent=src.textContent; av.style.cssText=src.style.cssText; }
+  else { av.textContent=name.slice(0,2).toUpperCase(); av.style.cssText='background:#2a2f38;color:#9aa3b0'; }
+  p.el.querySelector('h4').textContent=name;
+  const d=DATA[name];
+  p.el.querySelector('.fx-hd p').textContent = d ? d.d : "Agent absent du catalogue de cette page.";
+  const st=p.el.querySelector('.state');
+  const el=document.querySelector('.node[data-n="'+name+'"]');
+  if(RUNSINCE[name]){
+    const c=liveCount(name);
+    st.className='state run';
+    st.textContent=(c>1 ? c+' instances · ' : 'en cours · ')
+      + fmtDur(Math.round((Date.now()-RUNSINCE[name])/1000))
+      + (c>1 ? ' (la plus ancienne)' : '');
+  } else if(el && el.classList.contains('done')){ st.className='state done'; st.textContent='terminé'; }
+  else if(el && el.classList.contains('stop')){ st.className='state'; st.textContent='arrêté'; }
+  else { st.className='state'; st.textContent='inactif'; }
+}
+
+/* Une ligne de metadonnees par instance : uniquement des champs transportes par les hooks.
+   Un champ absent n'est pas affiche plutot que rempli par une valeur inventee. */
+function metaLigne(name, num){
+  const m=metaByNum(name, num); if(!m) return '';
+  const q=[];
+  q.push('<b>instance n°'+num+'</b>');
+  if(m.active) q.push('en cours');
+  if(m.id)      q.push('agent_id <b>'+escH(m.id)+'</b>');
+  else          q.push("agent_id non fourni par le hook");
+  if(m.session) q.push('session '+escH(String(m.session).slice(0,12)));
+  if(m.invoquePar) q.push('invoquée par '+escH(m.invoquePar));
+  if(m.t0) q.push('début '+escH(m.t0));
+  if(m.t1) q.push('fin '+escH(m.t1));
+  q.push((m.n||0)+' événement(s)');
+  if(m.w) q.push(m.w+' écriture(s)');
+  if(m.d) q.push(m.d+' dispatch(es)');
+  let h='<div class="row">'+q.join('<span></span>')+'</div>';
+  if(m.retour){
+    h+='<div class="ret"><span class="lb">Résumé rendu par l\'agent '
+     + '(dernier message, tronqué à 240 caractères par le collecteur)</span>'
+     + escH(m.retour)+'</div>';
+  }
+  return h;
+}
+function fxMeta(name, p, nums){
+  const box=p.el.querySelector('.fx-meta');
+  const cibles = p.inst!=null ? [p.inst] : nums;
+  if(!cibles.length){
+    box.innerHTML='<div class="none">Aucune instance de cet agent n\'a été '
+      + 'observée dans cette session.</div>';
+    return;
+  }
+  const h=cibles.map(function(n){ return metaLigne(name, n); }).filter(Boolean).join('');
+  box.innerHTML = h || '<div class="none">Aucune métadonnée d\'instance : les '
+    + 'événements reçus ne portaient pas d\'identifiant d\'agent.</div>';
+}
+
+function fxRefresh(name){
+  const p=fxOf(name); if(!p) return;
+  fxHeader(name, p);
+  const box=p.el.querySelector('.fx-stream');
+  const all=AGENT_LOG[name]||[];
+
+  /* Le selecteur n'apparait que si ce type d'agent a tourne en plusieurs exemplaires :
+     sur une instance unique il n'apporterait rien et encombrerait la barre. */
+  const multi=seenCount(name)>1;
+  const wrap=p.el.querySelector('.fx-instwrap'), sel=p.el.querySelector('.fx-inst');
+  wrap.style.display = multi ? 'flex' : 'none';
+  const tousNums=[]; all.forEach(function(r){ if(r.i && tousNums.indexOf(r.i)<0) tousNums.push(r.i); });
+  tousNums.sort(function(a,b){ return a-b; });
+  if(multi){
+    const want='|'+tousNums.join(',');
+    if(sel.dataset.sig!==want){
+      sel.dataset.sig=want;
+      sel.innerHTML='<option value="">toutes ('+tousNums.length+')</option>'
+        + tousNums.map(function(n){ return '<option value="'+n+'">n°'+n+'</option>'; }).join('');
+    }
+    sel.value = p.inst==null ? '' : String(p.inst);
+  } else { p.inst=null; }
+
+  fxMeta(name, p, tousNums);
+  const rows = p.inst==null ? all : all.filter(function(r){ return r.i===p.inst; });
+  p.el.querySelector('.fx-count').textContent =
+    rows.length + (rows.length>1 ? ' messages' : ' message')
+    + (p.inst!=null ? ' · instance n°'+p.inst : '');
+  if(!rows.length){
+    box.innerHTML='<div class="empty">Rien à afficher pour cet agent.<br><br>'
+      + "Soit il n'a pas encore été invoqué dans cette session, soit il travaille sans rien "
+      + "écrire : les lectures de fichiers ne sont pas capturées, seules les écritures, les "
+      + "dispatches et les démarrages / fins le sont.</div>";
+  } else {
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    box.innerHTML = rows.map(function(r){
+      const k=KIND[r.kind]||KIND.out;
+      const tag = multi ? '<span class="in" title="'
+        + (r.i ? 'instance n°'+r.i : "le hook n'a pas nommé l'instance")
+        + '">' + (r.i ? 'n°'+r.i : '—') + '</span>' : '';
+      return '<div class="ev '+k[0]+'"><span class="t">'+escH(r.t)+'</span>'+tag
+           + '<span class="k">'+k[1]+'</span><span class="b">'+escH(r.b)+'</span></div>';
+    }).join('');
+    if(p.el.querySelector('.fx-follow').checked || near) box.scrollTop=box.scrollHeight;
+  }
+  p.el.querySelector('.fx-foot').textContent = AM_FOOT;
+}
+
+/* Echap ferme la fenetre de premier plan, pas toutes : on ne detruit pas d'un geste
+   une disposition que l'utilisateur a passe du temps a organiser. */
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Escape' || !PANELS.size) return;
+  let haut=null, z=-1;
+  PANELS.forEach(function(p, n){
+    const v=parseInt(p.el.style.zIndex||'0',10);
+    if(v>=z){ z=v; haut=n; }
+  });
+  if(haut) closeFlux(haut);
+});
+document.getElementById('i-flux').addEventListener('click', function(){
+  openFlux(document.getElementById('i-name').textContent.trim());
+});
+
+/* état de la connexion au flux — la page ne doit jamais rester muette là-dessus */
+function connState(cls, tx){
+  const el=document.getElementById('connstate');
+  el.className='connstate show'+(cls?' '+cls:'');
+  document.getElementById('connstate-tx').textContent=tx;
+}
+function connHide(){ document.getElementById('connstate').className='connstate'; }
+document.querySelectorAll('.dock-tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.dock-tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.dpanel').forEach(p=>p.classList.toggle('on',p.id===b.dataset.d));
+}));
+
+/* ==================== MODE DÉMO ==================== */
+const SCN = [
+ {
+  id:'feature', name:'Feature complète', ic:'▶', col:'#4ade9b',
+  desc:"Du cadrage à la documentation, avec construction en parallèle.",
+  prompt:'/coding-factory-m:new-feature "gestion des favoris" --autonomie=jalons',
+  steps:[
+   {h:"Phase 1 — Contexte"},
+   {n:'orchestrator', t:"lit coding-factory.json → stack mern · postgres", ms:1300},
+   {n:'orchestrator', t:"pipeline retenu : feature complète, 7 étapes", ms:1100, st:'ok'},
+   {h:"Phase 2 — Cadrage"},
+   {n:'project-manager', w:'or>pm', t:"3 user stories, 7 critères d'acceptation en Gherkin", ms:1600},
+   {n:'project-manager', t:"1 question ouverte : quota de favoris par utilisateur ?", ms:1300, k:'warn'},
+   {n:'project-manager', t:"scope.md écrit — jalon, retour utilisateur", ms:1100, st:'ok'},
+   {h:"Phase 3 — Architecture"},
+   {n:'architect', w:'pm>ar', t:"impact structurel : nouvelle entité Favorite", ms:1500},
+   {n:'architect', t:"contrat d'API : 3 endpoints, DTO, ProblemDetails", ms:1400},
+   {n:'architect', t:"ADR-0012 — pas de table de jointure dédiée, index composite", ms:1300, st:'ok'},
+   {h:"Phase 4 — Construction en parallèle"},
+   {n:['backend-developer','frontend-developer','mobile-developer'], w:['ar>be','ar>fe','ar>mo'], t:"plan d'implémentation avant toute écriture", ms:1700},
+   {n:'backend-developer', t:"endpoints + Prisma + migration + 9 tests", ms:1800},
+   {n:'frontend-developer', t:"composant React, 3 états : chargement, erreur, vide", ms:1600},
+   {n:'mobile-developer', t:"écran React Native + file d'attente hors ligne", ms:1600},
+   {n:['backend-developer','frontend-developer','mobile-developer'], t:"build vert, 24 tests passants", ms:1200, st:'ok'},
+   {h:"Phase 5 — Revue"},
+   {n:'code-reviewer', w:['be>cr','fe>cr','mo>cr'], t:"diff de 14 fichiers analysé", ms:1600},
+   {n:'code-reviewer', t:"1 majeur : requête N+1 sur la liste des favoris", ms:1400, k:'warn'},
+   {n:'backend-developer', w:'cr>devs', t:"correction : projection directe en DTO", ms:1400},
+   {n:'code-reviewer', w:'be>cr', t:"verdict GO — aucun bloquant", ms:1200, st:'ok'},
+   {h:"Phase 6 — Recette"},
+   {n:'qa-tester', w:'cr>qa', t:"7 critères d'acceptation vérifiés un par un", ms:1600},
+   {n:'qa-tester', t:"1 critère en vérification manuelle requise (accessibilité lecteur d'écran)", ms:1400, k:'warn'},
+   {n:'qa-tester', t:"verdict GO avec réserve", ms:1100, st:'ok'},
+   {h:"Phase 7 — Documentation"},
+   {n:'doc-writer', w:'qa>dw', t:"doc d'API + changelog mis à jour", ms:1400, st:'ok'},
+   {h:"Terminé — 1 question ouverte, 1 vérification manuelle à planifier"}
+  ]
+ },
+ {
+  id:'plan-bloque', name:'Plan bloqué par un ADR', ic:'⛔', col:'#e08894',
+  desc:"La planification obligatoire arrête l'agent avant la première ligne de code.",
+  prompt:'/coding-factory-m:new-feature "export CSV des commandes en tâche de fond"',
+  steps:[
+   {n:'orchestrator', t:"stack détectée, pipeline feature complète", ms:1200, st:'ok'},
+   {n:'project-manager', w:'or>pm', t:"scope.md — export asynchrone, notification par e-mail", ms:1400, st:'ok'},
+   {n:'architect', w:'pm>ar', t:"pas d'impact structurel apparent — étape allégée", ms:1300, st:'ok'},
+   {h:"Étape 0 — plan d'implémentation"},
+   {n:'backend-developer', w:'ar>be', t:"lecture du cadrage, des ADR et du code existant", ms:1700},
+   {n:'backend-developer', t:"trouve ADR-0007 : aucun traitement de fond dans l'API, tout passe par la file", ms:1600, k:'warn'},
+   {n:'backend-developer', t:"le plan prévoyait un BackgroundService dans l'API → contradiction", ms:1500, k:'warn'},
+   {n:'backend-developer', t:"ARRÊT — aucune ligne écrite, escalade vers l'architecte", ms:1400, st:'stop'},
+   {h:"Escalade"},
+   {n:'architect', t:"deux options : respecter ADR-0007, ou le faire évoluer explicitement", ms:1600},
+   {n:'architect', t:"recommande la file existante — coût de sortie faible, cohérent", ms:1400},
+   {n:'orchestrator', t:"remonte à l'utilisateur : décision d'architecture requise", ms:1300, st:'ok'},
+   {h:"Terminé — le pipeline s'est arrêté avant d'écrire du code incohérent"}
+  ]
+ },
+ {
+  id:'bug', name:'Correction de bug', ic:'⌗', col:'#f0b566',
+  desc:"La QA reproduit d'abord, le développeur corrige ensuite.",
+  prompt:'Le panier se vide tout seul après 15 minutes chez certains clients',
+  steps:[
+   {n:'orchestrator', t:"type bug → la QA passe en premier pour reproduire", ms:1300, st:'ok'},
+   {h:"Reproduction"},
+   {n:'qa-tester', t:"scénario minimal : panier non vide + jeton expiré + rafraîchissement", ms:1800},
+   {n:'qa-tester', t:"test automatisé écrit — il échoue sur le comportement actuel", ms:1500, st:'ok'},
+   {h:"Correction"},
+   {n:'backend-developer', t:"plan : la réservation de stock expire à 15 min (ADR-0007)", ms:1600},
+   {n:'backend-developer', t:"cause réelle : le panier est purgé avec la réservation", ms:1500},
+   {n:'backend-developer', t:"correctif : découpler panier et réservation de stock", ms:1600, st:'ok'},
+   {h:"Vérification"},
+   {n:'code-reviewer', w:'be>cr', t:"correctif ciblé, test de non-régression présent — GO", ms:1500, st:'ok'},
+   {n:'qa-tester', w:'cr>qa', t:"le test échoue avant, passe après. Bug confirmé résolu", ms:1400, st:'ok'},
+   {h:"Terminé — 3 agents mobilisés au lieu de 8"}
+  ]
+ },
+ {
+  id:'externe', name:'Renfort External Developers', ic:'⇄', col:'#c48bf0',
+  desc:"L'architecte spécifie, deux modèles tiers produisent, la revue compare.",
+  prompt:'/coding-factory-m:new-feature "API catalogue produits" --externe=les-deux',
+  steps:[
+   {n:'architect', t:"contrat d'API figé : 5 endpoints, pagination par curseur", ms:1500, st:'ok'},
+   {h:"Spécification externe — écrite par l'architecte"},
+   {n:'architect', t:"EXTERNAL-SPEC.md : périmètre, signatures, dépendances autorisées, interdits", ms:1700},
+   {n:'architect', t:"lot autonome, aucune décision d'architecture à prendre par l'externe", ms:1400},
+   {n:'architect', t:"interdits explicites : auth, paiement, données personnelles", ms:1400, st:'ok'},
+   {h:"Production — en parallèle"},
+   {n:['ext-backend-grok','ext-backend-kimi'], t:"spécification reçue et lue — jamais devinée", ms:1500},
+   {n:['ext-backend-grok','ext-backend-kimi'], t:"plan d'implémentation à partir de la spécification", ms:1500},
+   {n:['ext-backend-grok','ext-backend-kimi'], t:"prompt assemblé depuis la spécification, rien de plus", ms:1400},
+   {n:'ext-backend-grok', t:"appel grok_generate_code — 5 fichiers reçus", ms:1500},
+   {n:'ext-backend-kimi', t:"appel kimi_generate_code — 6 fichiers reçus", ms:1400},
+   {h:"Contrôle des retours"},
+   {n:'ext-backend-grok', t:"contrôle 1/8 : dépendance inventée absente du package.json → relance", ms:1600, k:'warn'},
+   {n:'ext-backend-grok', t:"relance avec l'erreur en contexte — compile, 12 tests passent", ms:1500, st:'ok'},
+   {n:'ext-backend-kimi', t:"compile, 10 tests passent, 1 endpoint hors contrat retiré", ms:1500, k:'warn'},
+   {n:['ext-backend-grok','ext-backend-kimi'], t:"propositions déposées dans .coding-factory/proposals/", ms:1300, st:'ok'},
+   {h:"Comparaison"},
+   {n:'code-reviewer', w:'ext>cr', t:"lecture des deux PROPOSAL.md — provenance tracée", ms:1500},
+   {n:'code-reviewer', t:"Grok : plus proche des conventions. Kimi : meilleure gestion d'erreur", ms:1600},
+   {n:'code-reviewer', t:"la revue est faite ici, pas par les agents externes — ce n'est pas leur rôle", ms:1500},
+   {n:'code-reviewer', t:"recommande Grok comme base, greffe la gestion d'erreur de Kimi", ms:1500, st:'ok'},
+   {h:"Intégration en attente de ta décision — rien n'est écrit dans src/"}
+  ]
+ },
+ {
+  id:'design', name:'Conception d\'écrans', ic:'◑', col:'#6fb8f5',
+  desc:"Références Mobbin, puis trois directions distinctes.",
+  prompt:'/coding-factory-m:design "tableau de bord client" --fidelite=hifi',
+  steps:[
+   {n:'orchestrator', t:"écrans à concevoir → le designer passe avant le frontend", ms:1300, st:'ok'},
+   {n:'project-manager', w:'or>pm', t:"parcours et critères d'acceptation transmis au designer", ms:1400, st:'ok'},
+   {h:"Cadrage du design"},
+   {n:'ux-ui-designer', w:'pm>ux', t:"quels écrans exactement, quelles données réelles, quelle stack", ms:1600},
+   {n:'ux-ui-designer', t:"question posée : volumétrie réelle du tableau — 12 lignes ou 3000 ?", ms:1500, k:'warn'},
+   {h:"Récupération du design system — Claude Design"},
+   {n:'ux-ui-designer', t:"list_projects → 1 design system accessible en écriture", ms:1400},
+   {n:'ux-ui-designer', t:"list_files → 34 composants, 1 fichier de tokens", ms:1400},
+   {n:'ux-ui-designer', t:"get_file sur les 4 composants concernés seulement — pas les 34", ms:1500},
+   {n:'ux-ui-designer', t:"tokens récupérés. Manque : carte de métrique et sélecteur de période", ms:1600, k:'warn'},
+   {n:'ux-ui-designer', t:"design-system.md écrit — on ne réinvente pas la palette", ms:1300, st:'ok'},
+   {h:"Recherche de références — MCP Mobbin"},
+   {n:'ux-ui-designer', t:"4 requêtes : vue d'ensemble, carte de métrique, filtre temporel, état vide", ms:1700},
+   {n:'ux-ui-designer', t:"22 écrans examinés un par un — captures réellement regardées", ms:1600},
+   {n:'ux-ui-designer', t:"references.html écrit, avec la table décision → écrans qui l'ont motivée", ms:1500, st:'ok'},
+   {n:'ux-ui-designer', t:"1 conflit : la densité vue chez Linear contredit l'espacement du design system", ms:1600, k:'warn'},
+   {n:'ux-ui-designer', t:"les deux options sont présentées — l'agent ne tranche pas seul sur une lib partagée", ms:1500},
+   {h:"Trois directions"},
+   {n:'ux-ui-designer', t:"structure tranchée et contenu stabilisé → haute fidélité", ms:1400},
+   {n:'ux-ui-designer', t:"direction 1 — densité maximale, tableau dominant", ms:1400},
+   {n:'ux-ui-designer', t:"direction 2 — cartes de métriques en tête, tableau secondaire", ms:1400},
+   {n:'ux-ui-designer', t:"direction 3 — vue par période, comparaison au centre", ms:1400},
+   {n:'ux-ui-designer', t:"3 états de vue + 5 états interactifs + contrastes calculés", ms:1500, st:'ok'},
+   {h:"Passation"},
+   {n:'ux-ui-designer', t:"HANDOFF.md — tokens, comportements, textes exacts, 2 points ouverts", ms:1500, st:'ok'},
+   {n:'frontend-developer', w:'ux>fe', t:"lit la passation avant de planifier — ne réinvente pas les tokens", ms:1500, st:'ok'},
+   {h:"Terminé — la direction reste à choisir, c'est ta décision"}
+  ]
+ },
+ {
+  id:'arbitrage', name:'Second avis d\'architecture', ic:'⚖', col:'#f0b566',
+  desc:"Deux architectes externes challengent, fable note et tranche.",
+  prompt:'/coding-factory-m:externalise second-avis "stockage des pièces jointes" --fournisseur=les-deux',
+  steps:[
+   {n:'architect', t:"architecture initiale : blob storage + métadonnées en base", ms:1500, st:'ok'},
+   {h:"Brief de confrontation"},
+   {n:'architect', t:"contraintes non négociables : ADR-0004, budget, stack imposée", ms:1500},
+   {n:'architect', t:"et surtout : ce qui reste ouvert — sans ça les externes reproposent l'acquis", ms:1600, st:'ok'},
+   {h:"Propositions concurrentes — en parallèle, sans se voir"},
+   {n:['ext-architect-grok','ext-architect-kimi'], t:"brief reçu, plan de conception", ms:1500},
+   {n:'ext-architect-grok', t:"propose un service managé avec CDN intégré", ms:1500},
+   {n:'ext-architect-kimi', t:"propose un stockage objet générique + cache applicatif", ms:1500},
+   {n:'ext-architect-grok', t:"contrôle 5/8 : 2 chiffres de latence non sourcés → marqués À VÉRIFIER", ms:1700, k:'warn'},
+   {n:'ext-architect-kimi', t:"contrôle 1/8 : un paquet npm cité n'existe pas → proposition corrigée", ms:1700, k:'warn'},
+   {n:['ext-architect-grok','ext-architect-kimi'], t:"propositions déposées avec niveau de confiance point par point", ms:1400, st:'ok'},
+   {h:"Arbitrage — architecte interne"},
+   {n:'architect', t:"vérification : les 3 propositions répondent-elles au même problème ? oui", ms:1500},
+   {n:'architect', t:"notation sur 7 critères pondérés, une justification par note", ms:1600},
+   {n:'architect', t:"totaux : interne 48 · grok 44 · kimi 41 — mais le total n'est pas la décision", ms:1600},
+   {n:'architect', t:"écart significatif : Grok verrouille sur un service managé, coût de sortie élevé", ms:1600, k:'warn'},
+   {n:'architect', t:"greffe retenue : le cache applicatif de Kimi sur la base interne", ms:1500},
+   {n:'architect', t:"ADR-0013 écrit — décision engagée, provenance de chaque idée tracée", ms:1500, st:'ok'},
+   {h:"Terminé — l'arbitrage appartient à fable, les externes contribuent"}
+  ]
+ },
+ {
+  id:'petit-projet', name:'Petit projet tout-externe', ic:'⬡', col:'#c48bf0',
+  desc:"Archi, dev, tests et doc à l'externe. Validation et revue restent côté fable.",
+  prompt:'/coding-factory-m:externalise tout "outil interne de suivi des demandes" --fournisseur=grok',
+  steps:[
+   {n:'project-manager', t:"cadrage — reste interne, un périmètre mal cadré rend tout le reste inutile", ms:1600, st:'ok'},
+   {h:"Architecture externalisée"},
+   {n:'ext-architect-grok', t:"conception, puis 8 contrôles dont l'existence réelle des services cités", ms:1700},
+   {n:'architect', t:"validation — NON NÉGOCIABLE, reste interne", ms:1500},
+   {n:'architect', t:"1 réserve : la gestion des droits revient à l'interne, pas d'externalisation", ms:1600, k:'warn'},
+   {n:'architect', t:"EXTERNAL-SPEC.md écrit, interdits explicites", ms:1400, st:'ok'},
+   {h:"Développement externalisé"},
+   {n:['ext-backend-grok','ext-frontend-grok'], t:"production à partir de la spécification", ms:1700, st:'ok'},
+   {n:'backend-developer', t:"la couche d'autorisation est écrite en interne — jamais déléguée", ms:1600, st:'ok'},
+   {h:"Tests et documentation externalisés"},
+   {n:'ext-qa-tester', t:"tests générés, puis code cassé volontairement pour vérifier qu'ils échouent", ms:1800},
+   {n:'ext-qa-tester', t:"2 tests tautologiques détectés et réécrits", ms:1500, k:'warn'},
+   {n:'ext-doc-writer', t:"README et guide générés, chaque commande réellement exécutée", ms:1600},
+   {n:'ext-doc-writer', t:"3 affirmations supprimées : comportements inexistants dans le code", ms:1600, k:'warn'},
+   {h:"Revue finale"},
+   {n:'code-reviewer', w:'ext>cr', t:"relit tout — NON NÉGOCIABLE, reste interne", ms:1600},
+   {n:'code-reviewer', t:"verdict GO avec réserves. Coût Claude réel : cadrage, validation, revue", ms:1600, st:'ok'},
+   {h:"Déplacement de coût, pas suppression — à mesurer sur tes premiers projets"}
+  ]
+ },
+ {
+  id:'prod', name:'Mise en production', ic:'☁', col:'#6fb8f5',
+  desc:"Hébergement, chaîne de livraison, vérifications avant livraison.",
+  prompt:'/coding-factory-m:ship 1.4.0 --env=production',
+  steps:[
+   {n:'orchestrator', t:"nouvelle application → architecture, cloud, CI/CD, recette", ms:1300, st:'ok'},
+   {n:'architect', t:"besoins : API, base relationnelle, front statique, edge", ms:1400, st:'ok'},
+   {h:"Hébergement"},
+   {n:'cloud-engineer', w:'ar>cl', t:"plan avant IaC — deux options chiffrées, coût de sortie", ms:1700},
+   {n:'cloud-engineer', t:"retenu : Container Apps + PostgreSQL flexible + Front Door", ms:1500},
+   {n:'cloud-engineer', t:"Bicep écrit. what-if affiché — aucune ressource créée sans ton accord", ms:1600, k:'warn'},
+   {n:'cloud-engineer', t:"identités managées, points de terminaison privés, aucun secret en clair", ms:1400, st:'ok'},
+   {h:"Chaîne de livraison"},
+   {n:'devsecops-engineer', w:'cl>ds', t:"pipeline Azure DevOps : build, tests, SAST, SCA, secrets", ms:1700},
+   {n:'devsecops-engineer', t:"environnements dev / recette / production, approbations sur l'environnement", ms:1500},
+   {n:'devsecops-engineer', t:"OIDC vers Azure — aucun secret de longue durée", ms:1400},
+   {n:'devsecops-engineer', t:"artefact construit une fois, promu d'environnement en environnement", ms:1400, st:'ok'},
+   {h:"Vérification avant livraison"},
+   {n:'qa-tester', w:'ds>qa', t:"build vert, 86 tests passants — résultats réels", ms:1500},
+   {n:'qa-tester', t:"build iOS : NON VÉRIFIÉ — environnement indisponible", ms:1500, k:'warn'},
+   {n:'qa-tester', t:"verdict : PRÊT AVEC RÉSERVES — un NON VÉRIFIÉ interdit le PRÊT À LIVRER", ms:1600, st:'stop'},
+   {h:"Le déploiement reste une action de ta part"}
+  ]
+ },
+ {
+  id:'review', name:'Revue avant merge', ic:'⌕', col:'#6fb8f5',
+  desc:"Un seul agent, un périmètre borné, un verdict argumenté.",
+  prompt:'/coding-factory-m:review feature/paiement --focus=securite',
+  steps:[
+   {n:'code-reviewer', t:"périmètre : 9 fichiers, diff vs main — affiché avant de commencer", ms:1500},
+   {n:'code-reviewer', t:"lecture des conventions du projet et des ADR avant de juger", ms:1400},
+   {h:"Constats"},
+   {n:'code-reviewer', t:"BLOQUANT — clé Stripe en dur dans appsettings.Development.json", ms:1700, k:'stop'},
+   {n:'code-reviewer', t:"scénario : le fichier est versionné, la clé est déjà compromise", ms:1500, k:'stop'},
+   {n:'code-reviewer', t:"MAJEUR — montant en double au lieu de decimal", ms:1500, k:'warn'},
+   {n:'code-reviewer', t:"MINEUR — pas de test sur le remboursement partiel", ms:1300},
+   {n:'code-reviewer', t:"1 constat non confirmé rétrogradé en remarque, mention explicite", ms:1400},
+   {h:"Verdict"},
+   {n:'code-reviewer', t:"NO-GO — révoquer la clé avant tout, la retirer ne suffit pas", ms:1600, st:'stop'},
+   {h:"Le relecteur ne corrige pas : il décrit, propose, et rend la main"}
+  ]
+ }
+];
+
+(function(){
+ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+ const menu=$('#demomenu'), player=$('#player'), logEl=$('#dlog'), tablog=$('#tablog');
+ let run=null;
+
+ // --- menu
+ $('#scnlist').innerHTML = SCN.map((s,i)=>`
+   <button class="scn" data-i="${i}">
+     <span class="st"><span class="ic" style="background:${s.col}22;color:${s.col}">${s.ic}</span>${s.name}</span>
+     <div class="sd">${s.desc}</div>
+     <div class="sp">${s.prompt.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>
+   </button>`).join('');
+ $('#demobtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.toggle('open');});
+ document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.classList.remove('open');});
+ $$('.scn').forEach(b=>b.addEventListener('click',()=>{menu.classList.remove('open');start(+b.dataset.i);}));
+
+ // --- utilitaires scène
+ const nodes=()=>$$('.node');
+ function reset(){
+   nodes().forEach(n=>n.classList.remove('run','done','stop','dim','sel','arrive'));
+   $$('.wire').forEach(w=>w.classList.remove('on','past'));
+   resetWires();
+   logEl.innerHTML='';
+   clearFlux();
+ }
+ function quit(){
+   if(run){run.dead=true;run=null;}
+   reset(); player.classList.remove('on'); tablog.style.display='none'; document.body.classList.remove('demoing');
+   $('#pbar').style.width='0';
+   const t1=document.querySelector('.dock-tabs button[data-d="d1"]'); if(t1) t1.click();
+   select('orchestrator');
+ }
+ const arr=x=>x==null?[]:(Array.isArray(x)?x:[x]);
+ function stamp(i){const s=(i*1.7+2.4);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
+ function log(cls,ag,tx){
+   const d=document.createElement('div'); d.className='l '+(cls||'');
+   d.innerHTML = cls==='head'
+     ? `<span class="ts"></span><span class="ag"></span><span class="tx">— ${tx} —</span>`
+     : `<span class="ts">${ag.ts}</span><span class="ag">${ag.name}</span><span class="tx">${tx}</span>`;
+   logEl.appendChild(d); const sc=document.querySelector('.dock-body'); sc.scrollTop=sc.scrollHeight;
+ }
+ function focus(name){
+   const n=document.querySelector(`.node[data-n="${name}"]:not(.ext)`); if(!n)return;
+   const wrap=document.querySelector('.canvaswrap');
+   const left=n.offsetLeft-wrap.clientWidth/2+n.offsetWidth/2;
+   wrap.scrollTo({left:Math.max(0,left),behavior:'smooth'});
+ }
+
+ // --- moteur
+ async function start(i){
+   const s=SCN[i]; quit();
+   run={dead:false,paused:false,speed:1,idx:0,s:s};
+   player.classList.add('on'); tablog.style.display=''; document.body.classList.add('demoing');
+   document.querySelector('.dock-tabs button[data-d="d6"]').click();
+   $('#pname').textContent=s.name; $('#ppr').textContent=s.prompt;
+   $('#pplay').textContent='⏸ Pause'; $('#pspeed').textContent='1×';
+   nodes().forEach(n=>n.classList.add('dim'));
+   log('head',null,'PROMPT : '+s.prompt);
+   await loop();
+ }
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ async function waitPause(){ while(run && run.paused && !run.dead) await sleep(120); }
+
+ async function loop(){
+   const r=run, s=r.s;
+   while(r.idx<s.steps.length){
+     if(r.dead)return;
+     await waitPause(); if(r.dead)return;
+     await play(s.steps[r.idx], r.idx);
+     if(r.dead)return;
+     r.idx++; progress();
+   }
+   $('#pplay').textContent='↺ Rejouer'; r.done=true;
+ }
+ function progress(){
+   const r=run; if(!r)return;
+   $('#pstep').textContent=`${Math.min(r.idx,r.s.steps.length)} / ${r.s.steps.length}`;
+   $('#pbar').style.width=(100*r.idx/r.s.steps.length)+'%';
+ }
+ async function play(st, i){
+   const r=run;
+   if(st.h){ log('head',null,st.h); await sleep(700/r.speed); return; }
+   const ns=arr(st.n), ws=arr(st.w);
+   ws.forEach(w=>{const el=document.querySelector(`.wire[data-w="${w}"]`); if(el){el.classList.remove('past');el.classList.add('on');}});
+   ns.forEach(n=>{
+     document.querySelectorAll(`.node[data-n="${n}"]`).forEach(el=>{
+       el.classList.remove('dim','done','stop'); el.classList.add('run');
+     });
+     markWorking(n, true);
+   });
+   if(ns[0]) { focus(ns[0]); select(ns[0]); }
+   ns.forEach(n=>log(st.k, {ts:stamp(i), name:n}, st.t));
+   ns.forEach(n=>record(n, stamp(i), st.k==='warn' ? 'note' : (st.k==='stop' ? 'end' : 'out'), st.t));
+   await sleep((st.ms||1200)/r.speed);
+   if(r.dead)return;
+   ws.forEach(w=>{const el=document.querySelector(`.wire[data-w="${w}"]`); if(el){el.classList.remove('on');el.classList.add('past');}});
+   ns.forEach(n=>{
+     document.querySelectorAll(`.node[data-n="${n}"]`).forEach(el=>{
+       el.classList.remove('run');
+       if(st.st==='ok') el.classList.add('done');
+       else if(st.st==='stop') el.classList.add('stop');
+     });
+     markWorking(n, false);
+   });
+ }
+
+ // --- commandes
+ $('#pplay').addEventListener('click',()=>{
+   if(!run)return;
+   if(run.done){ start(SCN.indexOf(run.s)); return; }
+   run.paused=!run.paused;
+   $('#pplay').textContent = run.paused ? '▶ Reprendre' : '⏸ Pause';
+ });
+ $('#pnext').addEventListener('click',async()=>{
+   if(!run||run.idx>=run.s.steps.length)return;
+   run.paused=true; $('#pplay').textContent='▶ Reprendre';
+   const sp=run.speed; run.speed=6; await play(run.s.steps[run.idx],run.idx); run.speed=sp;
+   run.idx++; progress();
+ });
+ $('#pprev').addEventListener('click',async()=>{
+   if(!run||run.idx<=0)return;
+   run.paused=true; $('#pplay').textContent='▶ Reprendre';
+   const target=run.idx-1, s=run.s;
+   reset(); nodes().forEach(n=>n.classList.add('dim'));
+   log('head',null,'PROMPT : '+s.prompt);
+   const sp=run.speed; run.speed=40;
+   for(let k=0;k<target;k++){ await play(s.steps[k],k); }
+   run.speed=sp; run.idx=target; progress();
+ });
+ $('#pspeed').addEventListener('click',()=>{
+   if(!run)return;
+   run.speed = run.speed===1?2:(run.speed===2?4:1);
+   $('#pspeed').textContent=run.speed+'×';
+ });
+ $('#pstop').addEventListener('click',quit);
+ document.addEventListener('keydown',e=>{
+   if(!run)return;
+   if(e.key==='Escape')quit();
+   if(e.key===' '){e.preventDefault();$('#pplay').click();}
+   if(e.key==='ArrowRight')$('#pnext').click();
+   if(e.key==='ArrowLeft')$('#pprev').click();
+ });
+
+ /* ==================== MODE LIVE ==================== */
+ const LIVE = { es:null, on:false, seen:0 };
+
+ function shortAgent(a){
+   if(!a) return null;
+   const parts = String(a).split(':');          // plugin:coding-factory-m:architect -> architect
+   return parts[parts.length-1].trim();
+ }
+ function liveInfo(title, msg){
+   if(title) $('#li-title').textContent = title;
+   if(msg) $('#li-msg').textContent = msg;
+   $('#liveinfo').classList.add('on');
+ }
+ $('#li-close').addEventListener('click', ()=>$('#liveinfo').classList.remove('on'));
+
+ function liveStop(){
+   if(LIVE.es){ LIVE.es.close(); LIVE.es=null; }
+   LIVE.on=false; LIVE.seen=0;
+   $('#livebtn').classList.remove('on');
+   player.classList.remove('on','livemode');
+   document.body.classList.remove('demoing');
+   tablog.style.display='none';
+   ['#pprev','#pnext','#pspeed','#pplay'].forEach(s=>$(s).style.display='');
+   $('#pstop').textContent='Quitter';
+   stopAllWorking();
+   connHide();
+   reset();
+   const t1=document.querySelector('.dock-tabs button[data-d="d1"]'); if(t1) t1.click();
+   select('orchestrator');
+ }
+
+ function liveStart(){
+   if(LIVE.on){ liveStop(); return; }
+   if(location.protocol === 'file:'){
+     connState('ko', 'page ouverte en file:// — aucun flux possible');
+     liveInfo('Console temps réel — page ouverte depuis le disque',
+       "Le navigateur interdit à une page file:// d'ouvrir un flux d'événements. Sers cette page par le serveur local de Coding Factory M, puis rouvre-la sur http://127.0.0.1:4319.");
+     return;
+   }
+   connState('', 'connexion au flux…');
+   if(run){ quit(); }
+   reset(); nodes().forEach(n=>n.classList.add('dim'));
+   LIVE.on=true; LIVE.seen=0; GATE.ok=0; GATE.ko=0;
+   $('#livebtn').classList.add('on');
+   player.classList.add('on','livemode');
+   $('#pname').textContent='Live';
+   $('#ppr').textContent="en attente du premier événement…";
+   $('#pstep').textContent='0 évt';
+   ['#pprev','#pnext','#pspeed','#pplay'].forEach(s=>$(s).style.display='none');
+   $('#pstop').textContent='Déconnecter';
+   $('#pbar').style.width='0';
+   tablog.style.display=''; document.body.classList.add('demoing');
+   document.querySelector('.dock-tabs button[data-d="d6"]').click();
+   log('head', null, "CONNEXION AU FLUX D'ÉVÉNEMENTS");
+
+   try{ LIVE.es = new EventSource('/events'); }
+   catch(err){ liveInfo('Console temps réel — connexion impossible', String(err)); liveStop(); return; }
+
+   LIVE.es.addEventListener('ready', ()=>{
+     log('head', null, LIVE.seen ? 'HISTORIQUE REJOUÉ — SUIVI EN DIRECT' : "EN ATTENTE D'ACTIVITÉ");
+     $('#ppr').textContent = LIVE.seen ? LIVE.seen + ' événement(s) rejoué(s)' : "aucun événement pour l'instant";
+     connState('ok', fluxLabel());
+   });
+   LIVE.es.onmessage = function(ev){ try{ onLiveEvent(JSON.parse(ev.data)); }catch(err){} };
+   LIVE.es.onerror = function(){
+     if(!LIVE.on) return;
+     connState('ko', 'serveur non joignable');
+     liveInfo('Console temps réel — serveur non joignable',
+       "Le flux d'événements est inaccessible. Vérifie que server.py tourne et pointe bien vers le projet que tu veux observer.");
+     liveStop();
+   };
+ }
+
+ /* Compteur des portes vues dans le flux (evenements Gate de la skill unlazy). */
+ const GATE = {ok:0, ko:0};
+ function fluxLabel(){
+   return 'flux connecté · ' + LIVE.seen + ' évt'
+     + ((GATE.ok+GATE.ko) ? ' · portes ✔' + GATE.ok + ' ✖' + GATE.ko : '');
+ }
+ function esc(s){
+   return String(s==null ? '' : s).replace(/[&<>"]/g, function(c){
+     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+   });
+ }
+
+ function hhmm(ts){
+   const d = new Date((ts||0)*1000), p = n => String(n).padStart(2,'0');
+   return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+ }
+
+ function onLiveEvent(e){
+   LIVE.seen++;
+   $('#pstep').textContent = LIVE.seen + ' évt';
+   if(LIVE.on) connState('ok', fluxLabel());
+   const ts = hhmm(e.ts), ag = shortAgent(e.agent), tg = shortAgent(e.target);
+   const known = ag && document.querySelector('.node[data-n="'+ag+'"]');
+
+   if(e.event === 'SessionStart'){ log('head', null, 'SESSION DÉMARRÉE'); return; }
+
+   if(e.event === 'UserPromptSubmit'){
+     $('#ppr').textContent = e.detail || '(prompt)';
+     log('head', null, 'PROMPT : ' + (e.detail||''));
+     return;
+   }
+
+   if(e.event === 'SubagentStart'){
+     if(!ag){ log('warn', {ts:ts, name: e.agent_id || 'sous-agent'}, 'démarre — type non renseigné'); return; }
+     if(known){
+       document.querySelectorAll('.node[data-n="'+ag+'"]').forEach(function(n){
+         n.classList.remove('dim','done','stop'); n.classList.add('run');
+       });
+       focus(ag); select(ag);
+     }
+     claimPending(ag, e.agent_id);          // la place reservee par le dispatch, s'il y en a une
+     markWorking(ag, true, e.agent_id);
+     instMeta(ag, e.agent_id || ag, {id:e.agent_id, session:e.session, t0:ts});
+     if(known) pulseArrive(ag);   // sans garde, un PreToolUse déjà pulsé ne redéclenche rien
+     const nb=liveCount(ag);
+     record(ag, ts, 'start', known ? 'démarre' : 'démarre (agent hors canevas)', e.agent_id);
+     log(null, {ts:ts, name:ag}, (known ? 'démarre' : 'démarre (hors canevas)')
+         + (nb>1 ? ' — ' + nb + ' instances actives' : ''));
+     return;
+   }
+
+   if(e.event === 'SubagentStop'){
+     if(!ag){ log('warn', {ts:ts, name: e.agent_id || 'sous-agent'}, 'terminé — type non renseigné' + (e.detail ? ' — ' + e.detail : '')); return; }
+     instMeta(ag, e.agent_id || ag, {t1:ts, retour:e.detail});
+     record(ag, ts, 'end', 'terminé' + (e.detail ? ' — ' + e.detail : ''), e.agent_id);
+     markWorking(ag, false, e.agent_id);
+     const reste=liveCount(ag);
+     if(reste===0){
+       document.querySelectorAll('.node[data-n="'+ag+'"]').forEach(function(n){
+         n.classList.remove('run'); n.classList.add('done');
+       });
+       wireOff(ag);
+     }
+     log(null, {ts:ts, name:ag}, 'terminé' + (e.detail ? ' — ' + e.detail : '')
+         + (reste>0 ? ' — ' + reste + ' instance(s) encore active(s)' : ''));
+     return;
+   }
+
+   if(e.event === 'PreToolUse' && e.tool === 'Agent'){
+     if(tg && document.querySelector('.node[data-n="'+tg+'"]')){
+       document.querySelectorAll('.node[data-n="'+tg+'"]').forEach(function(n){
+         n.classList.remove('dim','done','stop'); n.classList.add('run');
+       });
+       focus(tg); select(tg);
+     }
+     if(tg){
+       // L'agent_id de la cible n'est pas encore connu a cet instant : on reserve une place
+       // provisoire, que SubagentStart viendra reclamer avec la vraie identite d'instance.
+       const pk=pendingKey(tg);
+       markWorking(tg, true, pk);
+       instMeta(tg, pk, {session:e.session, t0:ts, invoquePar: ag || 'la session principale'});
+       record(tg, ts, 'start', 'invoqué par ' + (ag || 'la session principale')
+              + (e.detail ? ' — ' + e.detail : ''), pk);
+     }
+     if(ag) record(ag, ts, 'disp', 'dispatch → ' + (tg || 'sous-agent') + (e.detail ? ' · ' + e.detail : ''),
+                   e.agent_id);
+     // Un fil n'est allumé que pour un vrai passage de main agent → agent DONT la paire
+     // figure au schéma. Sinon — invocation depuis la boucle principale, ou paire hors
+     // pipeline canonique (architect → doc-writer n'a pas de fil) — on se rabat sur le
+     // pulse d'arrivée, qui n'affirme que l'invocation elle-même.
+     if(!(ag && tg && wireOn(ag, tg))) pulseArrive(tg);
+     log('warn', {ts:ts, name: ag || 'session'},
+         'dispatch → ' + (tg || 'sous-agent') + (e.detail ? ' · ' + e.detail : ''));
+     return;
+   }
+
+   if(e.event === 'PostToolUse' && e.tool === 'Agent'){
+     // second signal de fin, independant de SubagentStop : si l'un manque, l'autre rattrape
+     if(tg){
+       // Ce signal ne nomme pas l'instance qui s'arrete. On ne libere que le cas certain ;
+       // sinon SubagentStop, qui porte l'agent_id, tranchera.
+       const libere=releaseOne(tg);
+       if(libere) record(tg, ts, 'end', 'terminé');
+       const reste=liveCount(tg);
+       if(reste===0){
+         document.querySelectorAll('.node[data-n="'+tg+'"]').forEach(function(n){
+           n.classList.remove('run'); n.classList.add('done');
+         });
+         wireOff(tg);
+       }
+       log(null, {ts:ts, name: tg}, reste===0 ? 'terminé'
+           : 'une instance a rendu — ' + reste + ' encore active(s)');
+     }
+     return;
+   }
+
+   if(e.event === 'Gate'){
+     // Une porte de la skill unlazy : la preuve passe (vert) ou echoue (rouge). Le collecteur ne
+     // transporte que l'identifiant, le titre tronque et le resume — jamais la sortie brute.
+     const owner = ag || soleRunner() || 'session';
+     const ok = e.ok === true;
+     const portes = Array.isArray(e.portes) ? e.portes : [];
+     portes.forEach(function(p){ if(p && p.ok) GATE.ok++; else GATE.ko++; });
+     const tete = 'PORTES' + (e.mode ? ' · ' + esc(e.mode) : '') + (e.scope ? ' · ' + esc(e.scope) : '')
+                + (e.ledger ? ' · ' + esc(e.ledger) : '') + ' — ' + esc(e.detail || e.resume || '');
+     log('gate ' + (ok ? 'ok' : 'ko'), {ts:ts, name:esc(owner) + (ag ? '' : ' (déduit)')}, tete);
+     portes.forEach(function(p){
+       if(!p) return;
+       log('gate sub ' + (p.ok ? 'ok' : 'ko'), {ts:'', name:''},
+           (p.ok ? '✔ ' : '✖ ') + esc(p.id) + (p.titre ? ' — ' + esc(p.titre) : ''));
+     });
+     if(ag || soleRunner()){
+       record(ag || soleRunner(), ts, ok ? 'gateok' : 'gateko',
+              (e.mode ? e.mode + ' · ' : '') + (e.ledger ? e.ledger + ' · ' : '') + (e.resume || '')
+              + (portes.length ? ' (' + portes.filter(function(p){return p&&p.ok;}).length + '/' + portes.length + ' vertes)' : '')
+              + (ag ? '' : '   · attribution déduite'),
+              ag ? e.agent_id : null);
+     }
+     if(LIVE.on) connState(ok ? 'ok' : 'ko', fluxLabel());
+     return;
+   }
+
+   if(e.event === 'PostToolUse'){
+     const verbe = (e.tool === 'Write' ? 'écrit ' : 'modifie ');
+     // Quand le hook ne nomme pas son agent, on attribue au seul agent actif —
+     // et la ligne le dit, pour qu'une deduction ne passe pas pour un fait.
+     const owner = ag || soleRunner();
+     if(owner) record(owner, ts, 'write', verbe + (e.detail||'') + (ag ? '' : '   · attribution déduite'),
+                      ag ? e.agent_id : null);
+     log(null, {ts:ts, name: ag || soleRunner() || 'session'}, verbe + (e.detail||''));
+     return;
+   }
+
+   if(e.event === 'Stop'){
+     log('head', null, 'TOUR TERMINÉ');
+     nodes().forEach(function(n){ n.classList.remove('run'); });
+     stopAllWorking();
+     return;
+   }
+
+   if(e.event === 'SessionEnd'){
+     log('head', null, 'SESSION TERMINÉE — ' + (e.detail||''));
+     stopAllWorking();
+     connState('', 'session terminée · ' + LIVE.seen + ' évt');
+     return;
+   }
+
+   // Rien ne disparait en silence : un evenement non reconnu est journalise tel quel.
+   const inconnu = e.event + (e.detail ? ' — ' + e.detail : '');
+   if(ag) record(ag, ts, 'note', inconnu, e.agent_id);
+   log(null, {ts:ts, name: ag || e.tool || 'système'}, inconnu);
+ }
+
+ $('#livebtn').addEventListener('click', liveStart);
+ $('#pstop').addEventListener('click', function(){ if(LIVE.on) liveStop(); });
+ $$('.scn').forEach(function(b){ b.addEventListener('click', function(){ if(LIVE.on) liveStop(); }); });
+})();
+
+</script>
+</body>
+</html>

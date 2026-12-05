@@ -1,0 +1,120 @@
+{
+  "stack": "dotnet-blazor-maui",
+  "dotnetVersion": "A_RENSEIGNER_DEPUIS_LE_CSPROJ",
+  "backend": {
+    "framework": "aspnetcore",
+    "orm": "efcore",
+    "db": "postgres",
+    "validation": "dataannotations",
+    "auth": "jwt-bearer"
+  },
+  "web": {
+    "framework": "blazor",
+    "renderMode": "auto"
+  },
+  "mobile": {
+    "framework": "maui",
+    "targets": [
+      "ios",
+      "android"
+    ]
+  },
+  "devops": {
+    "platform": "azure-devops",
+    "organization": "A_RENSEIGNER",
+    "project": "A_RENSEIGNER",
+    "process": "scrum",
+    "repos": "azure-repos",
+    "branching": "trunk-based"
+  },
+  "cloud": {
+    "provider": "azure",
+    "compute": "container-apps",
+    "database": "azure-postgresql",
+    "edge": "cloudflare",
+    "iac": "bicep",
+    "regions": [
+      "francecentral"
+    ]
+  },
+  "conventions": {
+    "architecture": "clean",
+    "apiStyle": "minimal-api",
+    "errorFormat": "problem-details"
+  },
+  "commands": {
+    "build": "dotnet build",
+    "test": "dotnet test --settings tests.runsettings",
+    "run": "dotnet run --project src/App.Api",
+    "a11y": "dotnet test tests/App.E2ETests --settings tests.runsettings --filter Category=A11y",
+    "scan-secrets": "gitleaks dir --config .gitleaks.toml --redact --verbose --no-banner ."
+  },
+  "unlazy": {
+    "_comment": "Discipline d'achevement (skill unlazy, un seul exemplaire installe au niveau utilisateur — voir l'ADR 0001 de CodingFactory-Core). skillDir : ou vit la skill ; c'est le <skill-dir> des fiches, et le seul chemin a changer si la skill demenage. modeParDefaut : leger (1 a 2 niveaux, bug local), standard (2 a 3 niveaux, une feature), release (autant de niveaux que de vraies frontieres). profondeurIndicative : un repere de decoupage, jamais un objectif a atteindre. hookBlocage : true autorise seulement a PROPOSER le hook d'arret de la skill ; il ne s'installe jamais sans l'accord explicite de l'utilisateur. dossier : ou vivent les fichiers de portes — jamais versionne. Sur Windows, skillDir doit etre un chemin complet (ex. C:\\Users\\<nom>\\.claude\\skills\\unlazy) : cmd.exe, sous lequel le checker execute les commandes, ne developpe pas le « ~ ». Les approbations de commandes (~/.unlazy/approved), le dossier .unlazy/ et le hook d'arret sont propres a chaque poste et a chaque plateforme, a refaire sur une nouvelle machine ; seuls gate-run.mjs et lots-check.mjs, copies dans scripts/gates/, voyagent avec le projet.",
+    "skillDir": "~/.claude/skills/unlazy",
+    "modeParDefaut": "standard",
+    "profondeurIndicative": 3,
+    "hookBlocage": false,
+    "dossier": ".unlazy"
+  },
+  "worktrees": {
+    "_comment": "Worktrees de chantier (skill worktrees). Tout est facultatif : sans ce bloc, les valeurs ci-dessous s'appliquent. dossier : ou vivent les worktrees, hors du depot — a exclure de la synchronisation du projet, comme 04-CODE. integration : la reference qui fait foi pour dire qu'une branche est integree (branche locale, ou distante comme origin/main ; par defaut main, sinon master). archives : ou vont les preuves de portes (.unlazy) avant le retrait d'un worktree. jetables : dossiers ignores par git a jeter sans demander, en plus de la liste de la skill (bin, obj, TestResults, node_modules, dist, .next, coverage, __pycache__, .DS_Store). Chemins relatifs a la racine du depot.",
+    "dossier": "../04-CODE-wt",
+    "integration": "main",
+    "archives": "../04-CODE-wt/_archives-unlazy",
+    "jetables": []
+  },
+  "security": {
+    "_comment": "Deux axes distincts, a ne jamais confondre. « declenchement » dit QUAND le test part : automatique (dev et qa, en local) ou sur-demande de l'utilisateur (recette et production). « regime » dit s'il faut une autorisation du client final : libre, ou autorisation-requise. Libre ne veut pas dire teste sans qu'on le demande. La classification est une donnee mefiee : le security-tester la fait confirmer avant tout test actif, sauf sur une adresse de boucle locale. Voir l'agent security-tester et la skill app-security-testing.",
+    "surfaces": ["web", "api", "mobile"],
+    "_surfaces": "Ce que l'application expose hors du poste de developpement : web, api, mobile. Determine ce que le pentest peut viser, et quels hotes doivent etre declares. Une application mobile seule porte [\"mobile\"] : aucun hote web a reclamer. Attention, mobile seul ne veut pas dire sans serveur : si l'application appelle une API, \"api\" en fait partie. A_RENSEIGNER tant que le security-tester ne l'a pas fait confirmer par l'utilisateur.",
+    "_existe": "Chaque environnement porte « existe ». A false, l'environnement n'a pas ete cree : il n'est ni teste ni reclame, et son hote reste null. Ne pas confondre avec un hote a A_RENSEIGNER, qui dit « l'environnement existe, mais on ignore son adresse » — et qui bloque tout test actif tant qu'il n'est pas renseigne.",
+    "environnements": {
+      "dev":        { "existe": true, "regime": "libre", "declenchement": "automatique", "hote": "http://localhost:3000", "donneesReelles": false, "effetsDeBordReels": [] },
+      "qa":         { "existe": true, "regime": "libre", "declenchement": "automatique", "hote": "http://localhost:3000", "donneesReelles": false, "effetsDeBordReels": [] },
+      "recette":    { "existe": true, "regime": "libre", "declenchement": "sur-demande", "hote": "A_RENSEIGNER", "donneesReelles": false, "effetsDeBordReels": [] },
+      "production": { "existe": true, "regime": "autorisation-requise", "declenchement": "sur-demande", "hote": "A_RENSEIGNER", "donneesReelles": true, "effetsDeBordReels": [] }
+    },
+    "autorisationProduction": null,
+    "perimetre": {
+      "hotesPossedes": [],
+      "hotesTiersJamaisAttaques": []
+    },
+    "outils": {"sast": "security-code-scan", "dependances": "dotnet-list-vulnerable", "dast": "zap"}
+  },
+  "compliance": {
+    "_comment": "Profil de conformite legale de l'application (agent compliance-manager, skill legal-compliance). Tout ce qui vaut A_RENSEIGNER se demande a l'utilisateur et s'ecrit ici : rien ne se devine, surtout pas l'identite de l'editeur. marches : pays ou l'application est proposee ; par defaut Etats-Unis et France (la France entraine le droit de l'Union europeenne) ; etatsUS : Etats americains vises (aucun n'est retenu par defaut : plusieurs lois dependent de l'Etat et de la taille). taille : effectif, chiffre d'affaires et nombre d'utilisateurs, qui decident de l'application de plusieurs lois. public : entreprises, consommateurs ou interne. magasins : app-store, google-play. juriste : qui relit les textes avant publication. Ce bloc decrit, il ne certifie rien.",
+    "marches": ["US", "FR"],
+    "etatsUS": "A_RENSEIGNER",
+    "taille": "A_RENSEIGNER",
+    "public": "A_RENSEIGNER",
+    "mineurs": "A_RENSEIGNER",
+    "donneesPersonnelles": "A_RENSEIGNER",
+    "donneesSensibles": "A_RENSEIGNER",
+    "vente": "A_RENSEIGNER",
+    "contenuUtilisateurs": "A_RENSEIGNER",
+    "iaFaceUtilisateur": "A_RENSEIGNER",
+    "magasins": [],
+    "editeur": {
+      "raisonSociale": "A_RENSEIGNER",
+      "adresse": "A_RENSEIGNER",
+      "immatriculation": "A_RENSEIGNER",
+      "contact": "A_RENSEIGNER",
+      "hebergeur": "A_RENSEIGNER"
+    },
+    "juriste": "A_RENSEIGNER"
+  },
+  "external": {
+    "provider": "grok",
+    "allowArchitecture": false,
+    "allowTests": false,
+    "allowDocs": false,
+    "neverExternalise": [
+      "auth",
+      "authz",
+      "crypto",
+      "payment",
+      "personal-data"
+    ]
+  }
+}

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<!-- ============================================================================
+     GABARIT — page de documentation Coding Factory.
+
+     Remplacer tout ce qui est entre crochets. Coller le contenu de
+     assets/design-system.css dans le bloc <style>. Ne rien lier a l'exterieur :
+     la page doit rester un fichier unique, qui s'ouvre hors ligne en
+     double-clic et s'envoie par courriel.
+
+     LES DEUX PREMIERES LIGNES NE SONT PAS DECORATIVES.
+       <!doctype html>  fait basculer le navigateur en mode standard. Sans elle,
+                        il rend la page en mode de compatibilite — les regles de
+                        calcul des boites des navigateurs des annees 1990. Un
+                        document.compatMode qui vaut "BackCompat" est le signe
+                        que la ligne manque. Dix pages d'un projet ont tourne
+                        ainsi jusqu'au 2026-09-08 sans que personne le voie.
+       lang="fr"        dit au lecteur d'ecran quelle langue prononcer. Sans elle
+                        un texte francais est lu avec la phonetique de la langue
+                        par defaut du systeme.
+
+     L'ORDRE DES BLOCS CI-DESSOUS N'A AUCUN EFFET SUR LE RENDU. La feuille nomme
+     ses zones : chaque enfant direct de .page declare la sienne. On peut les
+     permuter, la page est la meme. L'ordre retenu ici sert deux choses, et deux
+     seulement : l'ordre de tabulation au clavier, et la lecture d'une page dont
+     la feuille de style n'aurait pas charge. C'est pourquoi le contenu vient
+     AVANT le sommaire : une page sans style doit donner sa substance tot.
+     ============================================================================ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[Titre du document] — [Projet]</title>
+<style>
+/* >>> COLLER ICI TOUT LE CONTENU DE assets/design-system.css <<< */
+</style>
+
+<!-- OBLIGATOIRE. Premier element focusable de la page, avant le rail. Invisible
+     tant qu'on ne l'atteint pas au clavier. Sa cible est l'id de <main>. -->
+<a class="saut" href="#corps">Aller au contenu</a>
+
+<div class="page">
+
+<!-- ===== ZONE « tete » — pleine largeur, au-dessus de toute colonne ==========
+     OBLIGATOIRE. Sur-titre, titre, chapo si le document en a un, et cartouche.
+     Un filet la separe des colonnes. -->
+<header class="doc" id="haut">
+  <p class="surtitre">[Projet] · [Nature du dossier] · Coding Factory</p>
+  <h1>[Titre, une phrase qui dit ce que le lecteur va comprendre]</h1>
+  <!-- FACULTATIF. Deux ou trois lignes. Chaque phrase sous 20 mots. -->
+  <p class="chapo">[A quoi sert ce document, et pour qui il est ecrit.]</p>
+  <ul class="meta">
+    <li><b>[N] documents</b>&nbsp;· [dates]</li>
+    <li>Decideur&nbsp;: <b>[nom]</b></li>
+    <li>Les <code>.md</code> font foi</li>
+  </ul>
+</header>
+
+<!-- ===== ZONE « note » — le bandeau de statut ================================
+     FACULTATIF, mais UN SEUL par page. On le reconnait a ceci : c'est le
+     bandeau enfant direct de .page. Un bandeau ecrit dans le contenu reste dans
+     le contenu. Ne jamais le designer comme « le premier bandeau de la page » :
+     une page qui en porte deux verrait le mauvais remonter ici. -->
+<div class="bandeau ok"><b>Statut&nbsp;: [ACCEPTE].</b> [Une phrase, pas deux.]</div>
+
+<!-- ===== ZONE « rail » — la navigation de SITE, a gauche =====================
+     CECI EST UN EMPLACEMENT, PAS UN CONTENU. Les libelles ci-dessous sont des
+     exemples. Les remplacer entierement par les documents reellement publies
+     par le projet. Ne jamais recopier le rail d'un autre projet.
+
+     CE N'EST PAS LE SOMMAIRE :
+       le RAIL dit quels documents existent, et lequel on lit ;
+       le SOMMAIRE dit ce qu'il y a dans la page qu'on lit.
+
+     COMMENT ON LE REMPLIT
+     1. UNE ENTREE PAR DOCUMENT PUBLIE. Ni plus — un rail qui annonce une page
+        absente ment — ni moins : un document absent du rail est un document
+        qu'on ne trouve pas.
+     2. DEUX NIVEAUX : un titre de groupe (li.rail-grp, non cliquable), puis ses
+        entrees. Trois a cinq groupes suffisent. Aucun groupe vide.
+     3. LE RAIL EST LE MEME SUR TOUTES LES PAGES, aux liens et a l'entree
+        courante pres. Un rail qui change de page en page desoriente.
+     4. L'ENTREE COURANTE porte aria-current="page". La feuille lui donne alors
+        trois signes : un filet vertical, un fond teinte, une graisse plus forte.
+        Jamais la couleur seule.
+     5. AUCUN ANCRAGE. Un href qui commence par « # » appartient au sommaire,
+        pas au rail.
+
+     LES LIENS SE CALCULENT, ILS NE SE RECOPIENT PAS
+     Ils sont relatifs : la page doit s'ouvrir hors ligne et par courriel, ou un
+     chemin absolu ou racine-relatif ne mene nulle part. UN LIEN EST LE CHEMIN
+     RELATIF DU DOSSIER DE LA PAGE VERS LA CIBLE, DANS L'ARBRE OU LA PAGE EST
+     ECRITE. Sous la racine de la doc, cela revient a un prefixe qui ne depend
+     que de la profondeur de la page :
+        profondeur 0   index.html a la racine de la doc          prefixe : rien
+        profondeur 1   adr/INDEX.html                            prefixe : ../
+        profondeur 2   features/[feature]/scope.html             prefixe : ../../
+     Remplacer [P] par ce prefixe, page par page. Une page AU-DESSUS de la
+     racine — CHANGELOG.html dans le depot — n'est pas dans cette table : ses
+     liens prennent docs/. Un generateur calcule le chemin relatif depuis le
+     chemin du fichier qu'il ecrit. Une table de chemins ecrite a la main se
+     desynchronise ; un calcul, non. La place de chaque document dans les deux
+     arbres est dans la skill, section « Le rail de navigation ».
+
+     LE PIEGE, ET IL A DEJA COUTE
+     Un meme document peut ne pas etre a la meme profondeur dans l'arbre du
+     depot et dans l'arbre publie. Cas rencontre : le journal des modifications
+     vit a la racine du depot (04-CODE/CHANGELOG.html) mais a la racine de la
+     documentation publiee (01-DOCUMENTATION/CHANGELOG.html). Cote depot il est donc
+     UN NIVEAU AU-DESSUS de docs/, et son lien y prend un ../ de plus.
+     Un lien relatif ecrit une seule fois pour les deux arbres est donc mort d'un
+     cote. Il l'etait reellement, depuis la publication, et rien ne le mesurait :
+     l'oracle de jumelage compare une phrase temoin, pas les liens.
+     CONSEQUENCE : les deux exemplaires d'une meme page portent des liens
+     differents, et c'est normal. VERIFIER LES LIENS DU RAIL EN LES RESOLVANT
+     CONTRE LE DISQUE, dans chaque arbre, apres publication. -->
+<nav class="rail" aria-label="Documentation [Projet]">
+  <p class="rail-titre">Documentation [Projet]</p>
+  <ul>
+    <li class="rail-grp">[Groupe 1, ex. « Vue d'ensemble »]</li>
+    <li><a href="[P]index.html">[Document A]</a></li>
+
+    <li class="rail-grp">[Groupe 2, ex. « Architecture »]</li>
+    <li><a href="[P][dossier]/[DOCUMENT-B].html">[Document B]</a></li>
+    <li><a href="[P][dossier]/[DOCUMENT-C].html" aria-current="page">[Document C — la page courante]</a></li>
+
+    <li class="rail-grp">[Groupe 3, ex. « Produit »]</li>
+    <li><a href="[P][DOCUMENT-D].html">[Document D]</a></li>
+  </ul>
+</nav>
+
+<!-- ===== ZONE « corps » — la colonne de texte ================================
+     OBLIGATOIRE. Son id est la cible du lien d'evitement.
+     Sa largeur est bornee en CARACTERES par la feuille (--l-mesure), pas en
+     pixels. Les blocs larges — tableaux, schemas, tuiles, code — s'affranchissent
+     de cette borne et prennent toute la colonne : c'est voulu. -->
+<main class="contenu" id="corps">
+
+<h2 id="vue">Vue d'ensemble</h2>
+<div class="cartes">
+  <a class="carte" href="#doc1"><span class="num">[ADR-0001]</span><h3>[Titre court]</h3>
+    <p>[Une phrase de resume. Moins de 20 mots.]</p>
+    <span class="badge accepte">Accepte</span> <span class="badge faible">Sortie&nbsp;: faible</span></a>
+</div>
+
+<!-- ===== Un bloc par document. Repeter. ===== -->
+<h2 id="doc1">[Le titre est une phrase qui enonce la decision, pas une etiquette]</h2>
+
+<div class="dchips" title="Decisions produit qui contraignent ce document">
+  <span>[D3 sortir vite]</span><span>[D14 galerie]</span>
+</div>
+
+<div class="essentiel"><b>L'essentiel.</b> [Un paragraphe, un seul. Chaque phrase sous 20 mots.]</div>
+
+<div class="illu"><img alt="[Ce que l'image montre, en clair]" src="data:image/jpeg;base64,[...]"></div>
+
+<h3 id="doc1-eli5">Comme si j'avais 5 ans</h3>
+<div class="eli5">
+  <p class="titre"><span class="pic">🧸</span>[La question que se pose le lecteur]</p>
+  <p>[Aucun jargon. Aucune phrase de plus de 20 mots. Aucune connaissance supposee.]</p>
+</div>
+
+<h3 id="doc1-exemples">Exemples &amp; scenarios</h3>
+<div class="scenars"><div class="grille">
+  <div class="scn"><span class="n">1</span><b class="q">[Une situation reelle et nommee.]</b>
+    <p>[Ce qui se passe, concretement.]</p></div>
+  <div class="scn"><span class="n">2</span><b class="q">[Deuxieme situation.]</b>
+    <p>[...]</p></div>
+  <div class="scn"><span class="n">3</span><b class="q">[Troisieme situation.]</b>
+    <p>[...]</p></div>
+  <div class="scn contre"><span class="n">✗</span><b class="q">Et si on avait choisi [l'autre option] ?</b>
+    <p>[OBLIGATOIRE. Sans ce bloc, la page justifie au lieu d'expliquer.]</p></div>
+</div></div>
+
+<h3 id="doc1-options">Les options pesees</h3>
+<div class="deux-cols">
+  <div class="col-pos"><h4>✓ Ce qu'on gagne</h4><ul>
+    <li>[...]</li>
+  </ul></div>
+  <div class="col-neg"><h4>⚠ Ce qu'on paie</h4><ul>
+    <li>[...]</li>
+  </ul></div>
+</div>
+
+<h3 id="doc1-decision">La decision, concretement</h3>
+<p>[Ce qui change demain matin, en pratique.]</p>
+
+<!-- Seulement s'il y a eu un changement depuis l'acceptation. Ne jamais corriger en silence. -->
+<h3 id="doc1-errata">Errata &amp; peremption — ce qui a change depuis l'acceptation</h3>
+<p><span class="badge errata">Errata</span> [Ce qui etait ecrit, ce qui est vrai, et depuis quand.]</p>
+
+<h3 id="doc1-consequences">Consequences &amp; dette assumee</h3>
+<p>[Ce qu'on accepte de porter, et pour combien de temps.]</p>
+
+</main>
+
+<!-- ===== ZONE « somm » — le sommaire de la page courante, a droite ===========
+     OBLIGATOIRE des que la page porte plus de trois titres de niveau 2.
+     Il ne liste QUE les titres de CETTE page, et tous ses href commencent par
+     « # ». La classe « on » marque l'entree courante ; « grp » et « sub »
+     donnent les deux niveaux.
+     Il est ecrit APRES le contenu — voir le commentaire en tete de fichier.
+     Un sommaire engendre depuis le mauvais selecteur est pire qu'absent : il
+     ment sur le contenu de la page. Verifier que chaque href designe un id qui
+     existe, et que le nombre d'entrees egale le nombre de titres vises. -->
+<aside class="nav-wrap">
+  <details class="toc" open>
+    <summary>Sur cette page</summary>
+    <ol>
+      <li class="grp"><a href="#vue">Vue d'ensemble</a></li>
+      <li class="grp"><a href="#doc1">[Titre court du document 1]</a></li>
+      <li class="sub"><a href="#doc1-eli5">Comme si j'avais 5 ans</a></li>
+      <li class="sub"><a href="#doc1-exemples">Exemples &amp; scenarios</a></li>
+      <li class="sub"><a href="#doc1-options">Les options pesees</a></li>
+    </ol>
+  </details>
+</aside>
+
+<!-- ===== ZONE « pied » — pleine largeur ====================================== -->
+<footer class="doc">
+  <p>[Projet] · Genere depuis les fichiers <code>.md</code>, qui font foi · [date]</p>
+</footer>
+
+</div>
