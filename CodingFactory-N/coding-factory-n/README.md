@@ -34,6 +34,7 @@ dédiées décrivent les chemins par stack : `cloud-deploy-aws`, `cloud-deploy-c
 | Agent | Modèle | Rôle |
 |---|---|---|
 | `orchestrator` | sonnet | Détecte la stack, planifie le pipeline, dispatche les autres agents (a le tool `Task`) |
+| `product-manager` | sonnet | Vision produit, roadmap, registre des décisions produit (D-xx), briefs d'arbitrage — **prépare les décisions, l'utilisateur tranche** |
 | `project-manager` | sonnet | Cadrage, brief depuis une spécification validée, user stories, critères d'acceptation, **Azure DevOps Boards** (PBI, work items, bugs, sprints, WIQL) |
 | `architect` | fable | Structure de solution, contrats d'API, modèle de données, ADR |
 | `backend-developer` | sonnet | API ASP.NET Core, EF Core, validation, auth, tests serveur |
@@ -75,7 +76,7 @@ n'accepte ni `grok`, ni `kimi`, ni `gemini`.
 Les développeurs **produisent du code**, et rien d'autre : ils ne relisent pas le travail des autres et
 ne prennent aucune décision d'architecture.
 
-Les deux **testeurs de sécurité externes** sont un cas à part. Ils ne lancent **aucun test actif**, sur
+Les trois **testeurs de sécurité externes** sont un cas à part. Ils ne lancent **aucun test actif**, sur
 aucun environnement : ils produisent un catalogue de cas à essayer, que le `security-tester` interne
 exécute et arbitre. Ils envoient au modèle tiers **la surface** — routes, contrat d'API, rôles décrits
 en abstrait — **jamais l'implémentation** de l'authentification, de l'autorisation, de la cryptographie
@@ -124,9 +125,9 @@ L'effort se règle avec le champ `effort:` — `low`, `medium`, `high`, `xhigh`,
 
 **Développement** — `stack-profiles` · `dotnet-backend-conventions` · `efcore-data-access` · `blazor-fullstack-conventions` · `frontend-conventions` · `mobile-conventions`
 
-**Qualité** — `code-review-checklist` · `cahier-recette` · `test-strategy-dotnet` · `playwright-cli` · `legal-compliance`
+**Qualité** — `code-review-checklist` · `cahier-recette` · `test-strategy-dotnet` · `playwright-cli` · `legal-compliance` · `secure-coding` · `app-security-testing`
 
-**Projet et documentation** — `project-structure` · `worktrees` · `doc-html` · `project-scripts` · `spec-brief` · `docs-standards` · `architecture-decision-record` · `product-decision-record` · `architecture-dat` · `project-file-conventions`
+**Projet et documentation** — `project-structure` · `worktrees` · `doc-html` · `project-scripts` · `spec-brief` · `docs-standards` · `architecture-decision-record` · `product-decision-record` · `architecture-dat` · `project-file-conventions` · `archive-project`
 
 **Chaîne de livraison** — `azure-devops-platform` · `github-platform` · `devsecops-supply-chain`
 
@@ -189,7 +190,7 @@ Puis redémarrer l'application. Pour mettre à jour : `git pull` dans le dépôt
 | À installer sur le poste | Sert à |
 |---|---|
 | Git, Node 18 ou plus, Python 3.10 ou plus | tout ; Node lance aussi les serveurs externes |
-| Skill `unlazy` : `npx skills add Leonxlnx/unlazy -g` | les portes de vérification |
+| Skill `unlazy` : `npx skills add Leonxlnx/unlazy -g` | les portes de vérification. Code tiers, sans version figée : lire son dépôt avant de l'installer. |
 | gitleaks | le contrôle des secrets, dont la clôture des worktrees |
 | L'environnement Python et les clés (voir « Serveurs MCP ») | les agents externes Grok, Kimi, Gemini |
 | Docker, si les projets en ont besoin | les tests d'intégration |
@@ -244,7 +245,7 @@ La skill n'est pas un outil de plus à côté : elle est tissée dans l'existant
 Deux scripts d'appoint, à copier dans `scripts/gates/` du projet : `scripts/gate-run.mjs` (exécute une
 commande du bloc `commands` et n'imprime `<CLE> OK` qu'en cas de succès, quelle que soit la langue de
 l'outil, précédé du résumé des tests quand il y en a un, pour que deux exécutions aient deux empreintes) et `scripts/lots-check.mjs` (partition des lots). Le dossier `.unlazy/` d'un projet n'est
-jamais versionné. La décision de placement est l'ADR 0001 de `CodingFactory-Core`.
+jamais versionné.
 
 À l'ouverture de chaque séance, le collecteur des hooks vérifie que la skill est bien sur le poste :
 si elle manque, Claude reçoit une alerte avec la commande d'installation et doit la répéter à
@@ -318,7 +319,7 @@ donnée personnelle dans un prompt sortant.
 
 Les agents externes sont des **agents Claude en `sonnet`** : ils assemblent le prompt, contrôlent le
 retour, corrigent et rédigent la proposition. **Cette part reste facturée par Claude**, et s'y ajoute
-la facturation de xAI ou Moonshot.
+la facturation de xAI, de Moonshot ou de Google.
 
 L'économie vient du déplacement de la génération — la part lourde — depuis le développeur interne, sur
 `sonnet` depuis le 2026-10-01, vers un modèle tiers. Elle est plus mince qu'au temps d'`opus`.
@@ -333,11 +334,11 @@ volume de reprises. **À mesurer sur tes premiers projets plutôt qu'à estimer.
 
 Le plugin embarque des hooks qui journalisent les événements de session — démarrage et fin de
 sous-agent, dispatch, fichiers écrits — dans `.coding-factory/live/events.jsonl` à la racine du projet
-observé. Un petit serveur local suit ce fichier et le diffuse à la page `docs/02-hifi-console.html`,
+observé. Un petit serveur local suit ce fichier et le diffuse à la page `console/console.html`,
 qui gagne un mode **Live** à côté du mode Démo.
 
 ```bash
-cd coding-factory/console
+cd CodingFactory-N/coding-factory-n/console    # depuis la racine du clone
 python3 server.py --project /chemin/vers/ton/projet
 # puis http://127.0.0.1:4319, bouton ● Live
 ```
@@ -347,8 +348,13 @@ conséquence utile : **les événements sont enregistrés même quand la console
 lancer un pipeline puis ouvrir la console, l'historique est rejoué.
 
 Le collecteur ne recopie que des champs connus et tronqués : nom d'agent, nom d'outil, chemin de
-fichier. **Jamais le contenu d'un fichier ni la sortie d'un outil.** Et il sort toujours en code 0 :
-un outil d'observabilité qui casse la session qu'il observe est pire que pas d'observabilité.
+fichier, résumé des portes. **Jamais le contenu d'un fichier ni la sortie d'un outil.** Il n'écrit que
+dans un projet de la fabrique (`coding-factory.json` à la racine ou dans `04-CODE/`, ou un dossier
+`.coding-factory/` déjà présent) : installé au niveau utilisateur, il ne crée rien ailleurs. Le texte
+des demandes et le dernier message des sous-agents ne sont gardés que si
+`CODING_FACTORY_LIVE_TEXTE=1` est posé dans l'environnement : ils peuvent contenir un secret collé par
+erreur. Et il sort toujours en code 0 : un outil d'observabilité qui casse la session qu'il observe est
+pire que pas d'observabilité.
 
 Ajouter `.coding-factory/live/` au `.gitignore`.
 
@@ -410,8 +416,8 @@ les touche. Le corpus converge sans jamais bloquer personne.
 
 ## Serveurs MCP — Grok, Kimi et Gemini
 
-Le plugin embarque deux wrappers MCP minimaux dans `mcp-servers/`, sur le modèle du
-`grok_mcp_server.py` de MSInfraAndCyber : tes clés restent sur ta machine.
+Le plugin embarque trois wrappers MCP minimaux dans `mcp-servers/` : tes clés restent sur ta
+machine.
 
 Les serveurs demandent Python 3.10 ou plus, avec `mcp` 2 ou plus et `openai`. Une fois par poste,
 sur Mac ou Linux :
@@ -459,12 +465,11 @@ pas garanties : `GROK_MODEL`, `XAI_BASE_URL`, `KIMI_MODEL`, `MOONSHOT_BASE_URL`,
 `GEMINI_BASE_URL`. Le modèle Gemini par défaut, `gemini-4-neon`, demande l'offre payante de l'API Google. Une erreur de
 « modèle inconnu » vient presque toujours de là. Voir `mcp-servers/README.md`.
 
-## Articulation avec MSInfraAndCyber
+## Ce que Coding Factory ne couvre pas
 
 Coding Factory couvre l'**hébergement applicatif**. La gouvernance de tenant, la landing zone,
-l'architecture réseau d'entreprise et la conformité restent du ressort du plugin MSInfraAndCyber
-(`azure-landing-zone`, `azure-network-design`, `azure-iac`, `azure-waf-review`, `ms-compliance-review`).
-Les skills cloud de Coding Factory renvoient explicitement vers celles-ci plutôt que de les dupliquer.
+l'architecture réseau d'entreprise et la conformité de l'infrastructure restent hors de son périmètre :
+les skills cloud le disent et renvoient vers l'équipe ou les outils qui en ont la charge.
 
 ## Garde-fous — actions à effet externe
 
@@ -483,11 +488,11 @@ un accord explicite de l'utilisateur, **quel que soit le niveau d'autonomie** :
 ## Structure
 
 ```
-coding-factory/
+coding-factory-n/
 ├── .claude-plugin/plugin.json
 ├── .mcp.json               # déclare les serveurs grok-code, kimi-code et gemini-code
 ├── agents/                 # 30 agents, un fichier .md par agent
-├── skills/                 # 46 dossiers, un SKILL.md par skill
+├── skills/                 # 51 dossiers, un SKILL.md par skill
 ├── hooks/hooks.json        # collecte des événements de session
 ├── scripts/emit_event.py   # collecteur, sans dépendance
 ├── console/server.py       # serveur local SSE + console.html

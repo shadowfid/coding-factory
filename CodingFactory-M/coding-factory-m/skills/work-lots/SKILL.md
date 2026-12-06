@@ -68,7 +68,7 @@ parallèle.
 
 **Mais un lot trop long coûte plus cher qu'un lot de trop.** Chaque tour d'un agent relit tout son
 contexte : le coût d'un lot croît à peu près comme le carré de sa longueur, alors que le démarrage
-à froid ne se paie qu'une fois. Mesuré sur un projet de la fabrique en octobre 2026 : 97 % du coût
+à froid ne se paie qu'une fois. Ordre de grandeur mesuré sur un projet réel : 97 % du coût
 était du contexte relu, et un `backend-developer` faisait 74 tours en médiane, 163 au neuvième
 décile. Un lot vise donc **60 tours au plus**. Le plafond inscrit dans la fiche de l'agent
 (`maxTurns`, 120 pour l'instant, à abaisser après mesure) n'est qu'un filet. Un lot qui revient

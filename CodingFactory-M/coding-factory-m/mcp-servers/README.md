@@ -1,6 +1,6 @@
 # Serveurs MCP de Coding Factory
 
-Trois wrappers minimaux (Grok, Kimi, Gemini), sur le modèle de `grok_mcp_server.py` de MSinfraAndCyber :
+Trois wrappers minimaux (Grok, Kimi, Gemini) :
 tes clés d'API restent sur ta machine et ne transitent par aucun tiers.
 
 ## Installation

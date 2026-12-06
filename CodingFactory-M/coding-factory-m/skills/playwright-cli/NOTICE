@@ -1,0 +1,17 @@
+Skill playwright-cli — origine et licence
+
+Cette skill (SKILL.md et le dossier references/) reprend la skill playwright-cli
+publiée par Microsoft avec le paquet npm @playwright/cli
+(https://github.com/microsoft/playwright-cli).
+
+  Copyright (c) Microsoft Corporation.
+  Licensed under the Apache License, Version 2.0 (voir le fichier LICENSE de ce dossier).
+
+Modifications apportées par Coding Factory :
+  - SKILL.md : champ « description » réécrit (boîte M seulement) ;
+  - SKILL.md : champ « allowed-tools » réduit aux commandes playwright-cli et
+    « npx --no-install playwright » / « npx playwright cli » ; une installation
+    par npm demande l'accord de l'utilisateur.
+Le dossier references/ est repris sans modification.
+
+Ce dossier reste sous licence Apache 2.0, et non sous la licence MIT du reste du dépôt.

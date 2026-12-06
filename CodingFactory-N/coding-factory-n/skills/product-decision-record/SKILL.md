@@ -69,7 +69,7 @@ des ADR (Contexte / Options / Décision / Conséquences et dette assumée / Cond
 ## Articulation avec les ADR
 
 Une décision produit qui contraint la technique référence l'ADR correspondant, et réciproquement —
-l'existant le fait déjà (D9, D10, D11 référencent ADR-0003 et ADR-0010). La frontière : le D dit
+par exemple, un D9 qui référence l'ADR-0003, et l'ADR-0003 qui cite le D9. La frontière : le D dit
 **ce que le produit veut et assume**, l'ADR dit **comment le système le réalise et ce que ça
 coûte**. Si l'un des deux manque, la décision est à moitié prise.
 

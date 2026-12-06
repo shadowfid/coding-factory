@@ -5,8 +5,8 @@ cadrage, architecture, design, développement, revue, recette, sécurité, confo
 
 | Boîte | Pour | Version | Guide |
 |---|---|---|---|
-| M | JavaScript / TypeScript (MERN, MEVN, Next.js, React Native) | 0.22.1 | [CodingFactory-M/coding-factory-m/README.md](CodingFactory-M/coding-factory-m/README.md) |
-| N | .NET (ASP.NET Core, Blazor, MAUI) | 0.23.1 | [CodingFactory-N/coding-factory-n/README.md](CodingFactory-N/coding-factory-n/README.md) |
+| M | JavaScript / TypeScript (MERN, MEVN, Next.js, React Native) | 0.22.2 | [CodingFactory-M/coding-factory-m/README.md](CodingFactory-M/coding-factory-m/README.md) |
+| N | .NET (ASP.NET Core, Blazor, MAUI) | 0.23.2 | [CodingFactory-N/coding-factory-n/README.md](CodingFactory-N/coding-factory-n/README.md) |
 
 ## Installer
 
@@ -17,10 +17,16 @@ claude plugin install coding-factory-m@codingfactory-m-marketplace --scope user
 ```
 
 Pour la boîte N, remplacer `M` par `N` et `m` par `n`. Redémarrer Claude Code ensuite. Les
-prérequis (Node, Python, clés des fournisseurs externes) sont dans le guide de chaque boîte.
+prérequis (Node, Python, la skill tierce `unlazy`, les clés des fournisseurs externes) sont dans
+le guide de chaque boîte.
 
 Les agents écrivent en français. Testé sur macOS uniquement.
 
 ## Licence
 
-MIT, voir [LICENSE](LICENSE).
+MIT, voir [LICENSE](LICENSE). Deux exceptions, chacune avec sa licence à côté d'elle :
+
+- la skill `playwright-cli` (dans les deux boîtes) reprend celle de Microsoft : licence Apache 2.0,
+  fichiers `LICENSE` et `NOTICE` de son dossier ;
+- les polices intégrées aux gabarits HTML (`doc-html`, `cahier-recette`) sont sous SIL Open Font
+  License 1.1, dont le texte complet figure en tête de chaque fichier.

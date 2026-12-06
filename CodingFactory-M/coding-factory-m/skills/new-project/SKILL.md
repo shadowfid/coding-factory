@@ -160,8 +160,8 @@ configure rien, et ne verifie rien lui-meme.
 
 Les deux boites de la fabrique sont souvent activees pour tout le poste. Chaque agent qui a l'outil
 `Skill` recoit alors le catalogue des skills des deux boites, et la seance principale la liste de
-leurs agents : environ 5 000 jetons de trop a chaque demarrage d'agent, relus a chaque tour (voir
-l'audit `Document/audit-amorce-l4.md` du depot de la fabrique).
+leurs agents : environ 5 000 jetons de trop a chaque demarrage d'agent, relus a chaque tour (mesure faite
+sur la fabrique elle-meme).
 
 Ecrire, dans le dossier du projet **et** dans `04-CODE`, un `.claude/settings.json` qui desactive
 l'autre boite :

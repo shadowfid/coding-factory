@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Revue de code .NET / TypeScript d'un diff, d'une branche ou d'une PR : rapport par sévérité, audit des fichiers de portes, verdict go / no-go. Trigger sur \"/review\", \"relis ce code\", \"revue de code\", ou avant un merge."
-argument-hint: "[branche|fichier|dossier] [--focus=securite|performance|maintenabilite]"
+argument-hint: "[branche|fichier|dossier] [--focus=securite|performance|maintenabilite|tests]"
 ---
 
 # /review

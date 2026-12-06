@@ -90,7 +90,7 @@ Pensé pour les petits projets où l'on veut limiter la consommation Claude.
 
 - Les agents externes sont des **agents Claude en `sonnet`**. Ils assemblent le prompt, contrôlent le
   retour, corrigent et rédigent la proposition. **Cette part reste facturée par Claude.**
-- S'y ajoute la facturation de xAI ou de Moonshot.
+- S'y ajoute la facturation de xAI, de Moonshot ou de Google.
 - L'économie vient du déplacement de la **génération** — la part lourde — depuis le développeur
   interne, sur `sonnet` depuis le 2026-10-01, vers un modèle tiers. Elle est réelle, mais plus mince
   qu'au temps d'`opus`, et c'est un **déplacement de coût, pas une suppression**.

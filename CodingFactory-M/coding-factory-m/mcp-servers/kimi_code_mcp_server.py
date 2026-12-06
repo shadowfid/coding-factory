@@ -4,9 +4,8 @@
 Serveur MCP Kimi (Moonshot AI) orienté génération de code — Coding Factory.
 
 Pourquoi ce fichier existe : il n'existe pas de serveur MCP officiel Moonshot au moment
-où ce plugin est écrit. Ce wrapper est volontairement minimal et lisible, sur le même
-modèle que grok_mcp_server.py de MSinfraAndCyber : TU l'audites, et ta clé MOONSHOT_API_KEY
-ne quitte jamais ta machine vers un tiers inconnu.
+où ce plugin est écrit. Ce wrapper est volontairement minimal et lisible : TU l'audites,
+et ta clé MOONSHOT_API_KEY ne quitte jamais ta machine vers un tiers inconnu.
 
 L'API Moonshot est compatible avec le SDK OpenAI : on change simplement base_url.
 

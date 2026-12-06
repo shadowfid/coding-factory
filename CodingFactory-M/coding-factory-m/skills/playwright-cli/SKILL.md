@@ -1,7 +1,7 @@
 ---
 name: playwright-cli
 description: Drives a real browser step by step from the command line with playwright-cli - open and navigate pages, click, type, fill forms, read page snapshots, take screenshots, manage cookies and storage, mock requests, record traces and videos. Use when an agent must operate a browser by hand, for example to reproduce a scenario or inspect a page. Strategy, tool choice and coverage belong to test-strategy-js.
-allowed-tools: Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
+allowed-tools: Bash(playwright-cli:*) Bash(npx --no-install playwright:*) Bash(npx playwright cli:*)
 ---
 
 # Browser Automation with playwright-cli

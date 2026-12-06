@@ -3,13 +3,8 @@
 """
 Serveur MCP Grok (xAI) orienté génération de code — Coding Factory.
 
-Même esprit que grok_mcp_server.py de MSinfraAndCyber, mais dédié à la génération de
-code plutôt qu'au raisonnement adverse : prompt système orienté production de fichiers,
-sortie longue, température basse.
-
-Si tu utilises déjà le serveur Grok de MSinfraAndCyber, tu peux t'en tenir à lui et
-retirer cette entrée du .mcp.json — mais son outil grok_chat est généraliste et donne
-de moins bons résultats sur des fichiers longs.
+Dédié à la génération de code plutôt qu'au raisonnement adverse : prompt système orienté
+production de fichiers, sortie longue, température basse.
 
 À VÉRIFIER avant la première utilisation, car ces valeurs évoluent :
   - le nom du modèle (variable d'environnement GROK_MODEL)

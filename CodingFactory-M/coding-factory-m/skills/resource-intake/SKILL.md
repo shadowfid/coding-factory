@@ -65,7 +65,7 @@ Deux classes, deux reponses :
   signaler la divergence.
 
 Sans ce filtre, la regle « l'original n'est jamais supprime » sanctuarise des journaux d'outil pour
-toujours — quatre cents journaux sedimentes dans un vrai projet en une semaine.
+toujours — des centaines de journaux peuvent s'y accumuler en une semaine.
 
 ### 2. Fabriquer les copies
 
@@ -212,8 +212,8 @@ Le constat d'ouverture ne se limite pas a ce qui est nouveau. Il enonce aussi, p
   « ces N originaux n'ont aucune copie connue hors de cette machine ».
 
 Sans ces observations, le silence d'une synchronisation morte ne se distingue pas du calme d'un
-depot vide. C'est ainsi qu'une synchronisation reelle est morte un 14 aout et n'a ete decouverte
-qu'une semaine plus tard, par audit.
+depot vide. Une synchronisation peut ainsi mourir sans bruit et n'etre decouverte qu'une semaine
+plus tard, par audit.
 
 ## Ce qui se remonte toujours
 

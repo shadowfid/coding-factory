@@ -9,7 +9,7 @@ description: "Héberger une application Node.js ou Next.js sur Azure : App Servi
 
 Cette skill couvre **l'hébergement d'une application** : où tourne le code, où vivent les données, comment ça s'expose, s'observe et se paie.
 
-Elle ne couvre **pas** la landing zone, la hiérarchie de groupes d'administration, la stratégie réseau d'entreprise ni la conformité. Ces sujets sont traités par les skills du plugin MSInfraAndCyber : `azure-landing-zone`, `azure-network-design`, `azure-iac`, `azure-waf-review`, `ms-compliance-review`. **Quand la demande bascule dans ce périmètre, dis-le et renvoie — ne produis pas une version dégradée de ce qui existe déjà.**
+Elle ne couvre **pas** la landing zone, la hiérarchie de groupes d'administration, la stratégie réseau d'entreprise ni la conformité. Ces sujets relèvent de l'infrastructure d'entreprise, hors de cette skill. **Quand la demande bascule dans ce périmètre, dis-le et renvoie vers l'équipe ou les outils qui en ont la charge — ne produis pas une version dégradée.**
 
 ## Choisir le service de calcul
 

@@ -404,12 +404,15 @@ def main():
     if tool_name in ("Agent", "Task") and isinstance(tool_input, dict):
         event["target"] = clip(tool_input.get("subagent_type"), 60)
 
-    # Sur SubagentStop, le dernier message de l'agent resume ce qu'il a fait.
-    if data.get("hook_event_name") == "SubagentStop":
-        event["detail"] = clip(data.get("last_assistant_message"), 240)
+    # Le texte des demandes et des reponses peut contenir n'importe quoi, un secret colle
+    # compris : il n'est journalise que si l'utilisateur l'a demande (CODING_FACTORY_LIVE_TEXTE=1).
+    if texte_autorise():
+        # Sur SubagentStop, le dernier message de l'agent resume ce qu'il a fait.
+        if data.get("hook_event_name") == "SubagentStop":
+            event["detail"] = clip(data.get("last_assistant_message"), 240)
 
-    if data.get("hook_event_name") == "UserPromptSubmit":
-        event["detail"] = clip(data.get("prompt"), 240)
+        if data.get("hook_event_name") == "UserPromptSubmit":
+            event["detail"] = clip(data.get("prompt"), 240)
 
     if data.get("hook_event_name") == "SessionEnd":
         event["detail"] = clip(data.get("session_end_reason"), 60)
@@ -441,6 +444,16 @@ def main():
     write_event(data, event)
 
 
+def texte_autorise():
+    return os.environ.get("CODING_FACTORY_LIVE_TEXTE", "").strip().lower() in ("1", "oui", "true", "yes")
+
+
+def projet_de_la_fabrique(root):
+    """Vrai si root porte coding-factory.json (a la racine ou dans 04-CODE/) ou un journal deja ouvert."""
+    return any(os.path.exists(os.path.join(root, *p)) for p in (
+        ("coding-factory.json",), ("04-CODE", "coding-factory.json"), (".coding-factory",)))
+
+
 def write_event(data, event):
     # Ordre de resolution de la racine, du plus explicite au plus fragile.
     # CODING_FACTORY_LIVE_DIR permet de forcer l'emplacement quand Claude Code
@@ -448,6 +461,10 @@ def write_event(data, event):
     # de journal ecrit au mauvais endroit.
     forced = os.environ.get("CODING_FACTORY_LIVE_DIR")
     root = forced or os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
+    # Installe au niveau utilisateur, le crochet tourne dans toutes les sessions. Il n'ecrit
+    # que dans un projet de la fabrique : jamais de dossier .coding-factory/ ailleurs.
+    if not forced and not projet_de_la_fabrique(root):
+        return
     outdir = forced if forced else os.path.join(root, ".coding-factory", "live")
     os.makedirs(outdir, exist_ok=True)
 

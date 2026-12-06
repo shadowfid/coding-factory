@@ -1,7 +1,7 @@
 ---
 name: new-feature
 description: "Pipeline complet d'une feature JavaScript/TypeScript : cadrage, architecture, backend, web, mobile, revue, QA, documentation. Trigger sur \"/new-feature\", \"nouvelle feature\", \"ajoute une feature\", ou un besoin à livrer de bout en bout."
-argument-hint: "<description de la feature> [--stack=auto] [--autonomie=jalons] [--sans-cloud] [--sans-cicd] [--sans-design] [--externe=grok|kimi|gemini|les-deux|tous]"
+argument-hint: "<description de la feature> [--autonomie=pas-a-pas|jalons|autonome] [--sans-mobile] [--sans-web] [--sans-cloud] [--sans-cicd] [--sans-design] [--externe=grok|kimi|gemini|les-deux|tous]"
 ---
 
 # /new-feature
