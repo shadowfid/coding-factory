@@ -11,7 +11,7 @@
       "name": "coding-factory-m",
       "source": "./coding-factory-m",
       "description": "Fabrique logicielle JavaScript/TypeScript multi-agents, déclinaison MERN/MEVN/Next du plugin Coding Factory. 30 agents spécialisés orchestrent un pipeline complet : cadrage produit et Azure DevOps Boards, décisions produit et arbitrages (registre D-xx, roadmap, briefs d'arbitrage), architecture (ADR et Dossier d'Architecture Technique), hébergement cloud, conception UX-UI avec récupération du design system Claude Design et recherche de références Mobbin, backend / frontend / mobile, CI-CD et DevSecOps, revue de code, recette, pentest applicatif, documentation. Initialisation de projet en huit dossiers numérotés, dépôt créé et copie distante exigée dès le démarrage, et prise en charge des ressources livrées par les parties prenantes. Planification obligatoire avant toute écriture de code. Quinze agents externes délèguent la génération à Grok (xAI), Kimi (Moonshot) et Gemini (Google) via des serveurs MCP auto-hébergés, et déposent des propositions relues avant intégration. Trois SGBD au catalogue, choisis par ADR : PostgreSQL, MariaDB/MySQL, MongoDB — accès par Prisma (Mongoose en option sur MongoDB).",
-      "version": "0.22.2",
+      "version": "0.22.3",
       "author": {
         "name": "Fidèle"
       },

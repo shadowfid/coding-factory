@@ -503,6 +503,11 @@ coding-factory-n/
 
 ## Notes et limites connues
 
+- **Outils des agents.** Chaque agent déclare la liste de ses outils, sauf `ux-ui-designer`. Les
+  agents externes n'ont que ce dont ils ont besoin et le seul serveur MCP de leur fournisseur : ils lisent
+  des réponses de modèles tiers, ils n'ont donc accès à aucun autre serveur MCP installé sur le poste.
+  `ux-ui-designer` hérite de tous les outils de la séance, parce que les serveurs Mobbin et Claude Design
+  dont il a besoin ne portent pas le même nom d'un poste à l'autre.
 - Les commandes de workflow sont implémentées comme des **skills** invocables (`/coding-factory-n:<nom>`),
   le format observé en production dans les plugins installés. Un dossier `commands/` est également
   documenté par Anthropic ; en cas de doute, le format skill est celui qui a été vérifié ici.

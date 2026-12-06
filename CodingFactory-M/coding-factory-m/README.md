@@ -348,6 +348,11 @@ coding-factory-m/
 
 ## Notes et limites connues
 
+- **Outils des agents.** Chaque agent déclare la liste de ses outils, sauf `ux-ui-designer`. Les
+  agents externes n'ont que ce dont ils ont besoin et le seul serveur MCP de leur fournisseur : ils lisent
+  des réponses de modèles tiers, ils n'ont donc accès à aucun autre serveur MCP installé sur le poste.
+  `ux-ui-designer` hérite de tous les outils de la séance, parce que les serveurs Mobbin et Claude Design
+  dont il a besoin ne portent pas le même nom d'un poste à l'autre.
 - Dérivé du plugin Coding Factory (.NET) : les skills de méthode, design, cloud, chaîne de livraison et
   arbitrage sont partagées à l'identique ; les agents et les skills de développement, de données et de
   test sont propres à l'écosystème JS/TS.

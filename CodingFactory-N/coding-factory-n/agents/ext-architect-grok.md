@@ -4,6 +4,7 @@ description: |
   Architecte externe : délègue la conception à Grok (xAI), contrôle et propose une architecture concurrente ou autonome (structure, contrats d'API, données, choix transverses). L'architecte interne la note, l'arbitre et garde la décision. Ne relit pas le code, ne développe pas.
 
   Exemples : « fais challenger cette architecture par un autre modèle » ; « conçois ce petit outil avec Grok ».
+tools: Read, Write, Edit, Glob, Grep, Skill, mcp__plugin_coding-factory-n_grok-code__grok_generate_code
 model: sonnet
 ---
 

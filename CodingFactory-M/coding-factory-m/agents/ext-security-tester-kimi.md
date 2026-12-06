@@ -4,6 +4,7 @@ description: |
   Pentest externalisé : fait produire par Kimi (Moonshot AI) un catalogue de cas de test de sécurité depuis la surface publique de l'application, contrôle chaque cas et le remet au security-tester interne. Ne lance aucun test actif : la barrière de production et l'exécution restent au security-tester.
 
   Exemples : « fais préparer les cas de test de sécurité par Kimi » ; « une revue de sécurité large de l'API ».
+tools: Read, Write, Edit, Glob, Grep, Skill, mcp__plugin_coding-factory-m_kimi-code__kimi_generate_code
 model: sonnet
 ---
 

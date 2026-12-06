@@ -5,8 +5,8 @@ cadrage, architecture, design, développement, revue, recette, sécurité, confo
 
 | Boîte | Pour | Version | Guide |
 |---|---|---|---|
-| M | JavaScript / TypeScript (MERN, MEVN, Next.js, React Native) | 0.22.2 | [CodingFactory-M/coding-factory-m/README.md](CodingFactory-M/coding-factory-m/README.md) |
-| N | .NET (ASP.NET Core, Blazor, MAUI) | 0.23.2 | [CodingFactory-N/coding-factory-n/README.md](CodingFactory-N/coding-factory-n/README.md) |
+| M | JavaScript / TypeScript (MERN, MEVN, Next.js, React Native) | 0.22.3 | [CodingFactory-M/coding-factory-m/README.md](CodingFactory-M/coding-factory-m/README.md) |
+| N | .NET (ASP.NET Core, Blazor, MAUI) | 0.23.3 | [CodingFactory-N/coding-factory-n/README.md](CodingFactory-N/coding-factory-n/README.md) |
 
 ## Installer
 

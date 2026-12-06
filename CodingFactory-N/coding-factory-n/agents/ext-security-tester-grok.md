@@ -4,6 +4,7 @@ description: |
   Pentest externalisé : fait produire par Grok (xAI) un catalogue de cas de test de sécurité depuis la surface publique de l'application, contrôle chaque cas et le remet au security-tester interne. Ne lance aucun test actif : la barrière de production et l'exécution restent au security-tester.
 
   Exemples : « fais préparer les cas de test de sécurité par Grok » ; « une revue de sécurité large de l'API ».
+tools: Read, Write, Edit, Glob, Grep, Skill, mcp__plugin_coding-factory-n_grok-code__grok_generate_code
 model: sonnet
 ---
 

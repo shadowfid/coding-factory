@@ -4,6 +4,7 @@ description: |
   Architecte externe : délègue la conception à Kimi (Moonshot AI), contrôle et propose une architecture concurrente ou autonome (structure, contrats d'API, données, choix transverses). L'architecte interne la note, l'arbitre et garde la décision. Ne relit pas le code, ne développe pas.
 
   Exemples : « fais challenger cette architecture par un autre modèle » ; « conçois ce petit outil avec Kimi ».
+tools: Read, Write, Edit, Glob, Grep, Skill, mcp__plugin_coding-factory-n_kimi-code__kimi_generate_code
 model: sonnet
 ---
 

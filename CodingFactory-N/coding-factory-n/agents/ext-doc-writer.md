@@ -4,6 +4,7 @@ description: |
   Rédaction technique externalisée : fait écrire par Grok, Kimi ou Gemini le README, le guide de démarrage, la documentation d'API, les commentaires XML .NET, le changelog et les notes de release, puis vérifie chaque affirmation dans le code. Fournisseur choisi à l'appel ou dans coding-factory.json.
 
   Exemples : « fais écrire la doc par Grok » ; « un guide d'installation pour ce petit outil ».
+tools: Read, Write, Edit, Glob, Grep, Bash, Skill, mcp__plugin_coding-factory-n_grok-code__grok_generate_code, mcp__plugin_coding-factory-n_kimi-code__kimi_generate_code, mcp__plugin_coding-factory-n_gemini-code__gemini_generate_code
 model: sonnet
 ---
 

@@ -4,6 +4,7 @@ description: |
   Recette externalisée : fait écrire par Grok, Kimi ou Gemini les tests unitaires, d'intégration et de bout en bout, puis vérifie qu'ils compilent, tournent et échouent quand on casse le code, et contrôle les critères d'acceptation. Fournisseur choisi à l'appel ou dans coding-factory.json.
 
   Exemples : « fais écrire les tests par Kimi » ; « complète la couverture sans mobiliser opus ».
+tools: Read, Write, Edit, Glob, Grep, Bash, Skill, mcp__plugin_coding-factory-m_grok-code__grok_generate_code, mcp__plugin_coding-factory-m_kimi-code__kimi_generate_code, mcp__plugin_coding-factory-m_gemini-code__gemini_generate_code
 model: sonnet
 ---
 
